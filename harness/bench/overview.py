@@ -892,8 +892,8 @@ def build(dirs, labels=None, theme='dark', title=None, all_versions=False):
                               'of the dataset that had left the Tor exit list or the proxy list by the start of a run shown here.</td>']))
         if any(v.get('own') for _, v in services):
             body.append(('', [f'<td colspan="9" class="na" style="white-space:normal;font-size:12.5px;height:44px">Own: Connection Guard Intel is the '
-                              'benchmark author\'s project. Its VPN and Tor lists come from the same sources that label those addresses, so '
-                              'those numbers show coverage; its proxy list uses none of the proxy cohort\'s sources.</td>']))
+                              'benchmark author\'s project. Its VPN, Tor and proxy lists come from the same sources that label those addresses '
+                              '(proxies: monosans and proxifly, since 27 November 2026), so those numbers show coverage.</td>']))
         place([table_card('Detection services on their own', f'Score = 100 × (share caught − {REFUSAL_WEIGHT} × share refused) − 5 per second of median time. '
                           'Each service at its own quota; hosting alone is not a hit. Flag rates of all addresses; unanswered counts as not flagged.',
                           ['Service', 'Score', 'VPN, Tor, proxies caught', 'True flags', 'Home and mobile refused', 'False flags', 'Answered',

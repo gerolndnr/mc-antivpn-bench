@@ -304,8 +304,8 @@ def slide_providers(d):
     body = f'''<div class="hbars">{''.join(rows)}</div><div class="scale"><div></div><div><span>{lo}</span><span>100</span></div><div></div></div>'''
     notes = ['Dot: score; bar: 95 % range from both shares. Values under the score: caught of 382 · refused of 310.']
     if any(v.get('own') for _, v in shown):
-        notes.append('own: built by the benchmark\'s author. Its VPN and Tor lists come from the same sources that label those addresses; '
-                     'its proxy list uses none of the proxy group\'s sources.')
+        notes.append('own: built by the benchmark\'s author. Its VPN, Tor and proxy lists come from the same sources that label those '
+                     'addresses (proxies since 27 November 2026).')
     if any(v.get('from_date') for _, v in shown):
         notes.append('Services down in, or not part of, the newest run keep their result from an earlier run.')
     return title, sub, body, notes, f'providers, {(prov.get("meta") or {}).get("started", "")[:10]}'
