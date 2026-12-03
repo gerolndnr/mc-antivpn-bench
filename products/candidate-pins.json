@@ -214,5 +214,23 @@
       "waterfall"
     ],
     "version_type": "release"
+  },
+  "connectionguard-0.6.3-candidate-bf7a954": {
+    "project": "connectionguard",
+    "version": "0.6.3-SNAPSHOT",
+    "path": "candidates/connection-guard-0.6.3-SNAPSHOT-bf7a954.jar",
+    "sha256": "d28665b5424f125a31d3a5ccdaee221514d85716044015293e17d603359a4ba1",
+    "filename": "connection-guard-0.6.3-SNAPSHOT-all.jar",
+    "source": "gerolndnr/connection-guard master bf7a954d90666d8860ad651abda391334582d2e8, CI run 47092913644 artifact 15712852309",
+    "loaders": [
+      "bukkit",
+      "bungeecord",
+      "folia",
+      "paper",
+      "spigot",
+      "velocity",
+      "waterfall"
+    ],
+    "version_type": "candidate"
   }
 }
