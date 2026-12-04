@@ -214,5 +214,23 @@
       "waterfall"
     ],
     "version_type": "release"
+  },
+  "connectionguard-0.7.0-rc.1": {
+    "project": "connectionguard",
+    "version": "0.7.0-rc.1",
+    "path": "candidates/connection-guard-0.7.0-rc.1.jar",
+    "sha256": "6788238e0ea357a9c4f38887268334f914dbcbd3929fa0a6f7defe25dad4c5e7",
+    "filename": "connection-guard-0.7.0-rc.1-all.jar",
+    "source": "gerolndnr/connection-guard release candidate 0.7.0-rc.1: master 2b3f498655a3f6d942cf28899c2fdf3312c53306 (PR #120), Build run 47231857691 artifact (built twice in that run with the same SHA-256; Temurin 8, 17 and 21 of the run).",
+    "loaders": [
+      "bukkit",
+      "bungeecord",
+      "folia",
+      "paper",
+      "spigot",
+      "velocity",
+      "waterfall"
+    ],
+    "version_type": "candidate"
   }
 }

@@ -1,22 +1,22 @@
 {
   "id": "connection-guard-candidate",
-  "name": "Connection Guard 0.6.1 candidate (46821a2, new provider order)",
-  "relationship": "Unreleased candidate of Connection Guard (PR #92 head 46821a2; earlier measured at 0b4757c on top of 0.6.1), measured to accept or reject the change. Same adapter as the stable release; not a public product and never in the README overview (pre_release).",
+  "name": "Connection Guard 0.7.0-rc.1 (release candidate for 0.7.0)",
+  "relationship": "Release candidate 0.7.0-rc.1 of Connection Guard (master 2b3f498, PR #120), measured in every family against 0.6.2 before 0.7.0 is released (the plugin's docs/RELEASING.md). Same adapter as 0.6.2: no key the profiles set changed and the data folders are the same. Not a public product and never in the README overview (pre_release).",
   "pre_release": true,
   "license": "MIT",
   "source": "https://github.com/gerolndnr/connection-guard",
   "listing": "https://modrinth.com/plugin/connectionguard",
   "pins": {
-    "paper": "connectionguard-0.6.1-candidate-46821a2",
-    "folia": "connectionguard-0.6.1-candidate-46821a2",
-    "velocity": "connectionguard-0.6.1-candidate-46821a2",
-    "bungee": "connectionguard-0.6.1-candidate-46821a2"
+    "paper": "connectionguard-0.7.0-rc.1",
+    "folia": "connectionguard-0.7.0-rc.1",
+    "velocity": "connectionguard-0.7.0-rc.1",
+    "bungee": "connectionguard-0.7.0-rc.1"
   },
   "previous_pins": {
-    "paper": "connectionguard-0.6.0-candidate-c4b67eb",
-    "folia": "connectionguard-0.6.0-candidate-c4b67eb",
-    "velocity": "connectionguard-0.6.0-candidate-c4b67eb",
-    "bungee": "connectionguard-0.6.0-candidate-c4b67eb"
+    "paper": "connectionguard-0.6.2",
+    "folia": "connectionguard-0.6.2",
+    "velocity": "connectionguard-0.6.2",
+    "bungee": "connectionguard-0.6.2"
   },
   "data_dir": {
     "paper": "ConnectionGuard",
@@ -29,7 +29,7 @@
   "profiles": {
     "shipped": {
       "edits": [],
-      "note": "As downloaded. operation.mode is OBSERVE: decisions are logged, nobody is refused."
+      "note": "As downloaded. New files use operation.mode ENFORCE and block Intel relay, hosting and P2P exits (relay: VPN, hosting: BLOCK, p2p: VPN)."
     },
     "enforce": {
       "edits": [
@@ -40,7 +40,7 @@
           }
         }
       ],
-      "note": "Single documented enforcement switch (config.yml comment and README: OBSERVE first, then ENFORCE)."
+      "note": "Shipped configuration with operation.mode ENFORCE set explicitly (already the new-install default since 0.6.0)."
     },
     "proxycheck_key": {
       "extends": "enforce",
@@ -87,7 +87,7 @@
           }
         }
       ],
-      "note": "Best documented configuration (METHODOLOGY 4): failover order zowi, Blackbox (confirmed by Intel's hosting list), IPQuery; ProxyCheck off. In the providers runs of 7 and 13 Oct this caught 724 of 725 bad addresses and refused 2 of 616 clean ones; Blackbox before zowi refused none but caught 718 (99.0 vs 98.9 points, a tie). No free key improved it: every keyed service it supports (ProxyCheck, VPNAPI, IPHub) added refusals without catches. This is also the new-install order of PR #92."
+      "note": "Same settings as for 0.6.1 (METHODOLOGY 4): failover order zowi, Blackbox (confirmed by Intel's hosting list), IPQuery; ProxyCheck off. These equal 0.6.2's new-install template, which adds hedge-ms 300 and the Intel relay/hosting/P2P blocks."
     }
   },
   "redis": {
@@ -123,14 +123,18 @@
     "proxycheck.io",
     "vpnapi.io"
   ],
-  "documented_failure_policy": "failure-policy.vpn: OPEN; FAILOVER ProxyCheck -> Blackbox -> zowi -> IPQuery -> IP-API (ip-check.net off by default); bundled Tor list and signed Connection Guard Intel lists checked locally first (config.yml, docs/PROVIDER_RESILIENCE.md, docs/RELEASE_0_6_0.md).",
+  "documented_failure_policy": "failure-policy.vpn: OPEN; FAILOVER zowi -> Blackbox (Intel hosting confirmation) -> IPQuery, with the next service joining after 300 ms (hedge-ms); ProxyCheck off, ip-check.net and IP-API off. Bundled Tor list and signed Connection Guard Intel lists are checked locally first; Intel relay, hosting and P2P hits count as VPN (config.yml, docs/PROVIDER_RESILIENCE.md, CHANGELOG 0.6.2).",
   "telemetry": [
     "bStats (fixture-wide off)",
     "Connection Guard Cloud heartbeat to api.connectionguard.net (blocked at network level for every product's telemetry)"
   ],
   "list_sources": [
     "https://intel.connectionguard.net/vpn.txt",
-    "https://intel.connectionguard.net/tor.txt", "https://intel.connectionguard.net/proxy.txt"
+    "https://intel.connectionguard.net/tor.txt",
+    "https://intel.connectionguard.net/proxy.txt",
+    "https://intel.connectionguard.net/relay.txt",
+    "https://intel.connectionguard.net/hosting.txt",
+    "https://intel.connectionguard.net/p2p.txt"
   ],
-  "list_sources_note": "Connection Guard Intel lists the shipped configuration downloads (relay.txt and hosting.txt never decide on their own). Intel is built from the same operator server lists as this dataset's VPN labels: its coverage here is circular (see the circularity table)."
+  "list_sources_note": "Connection Guard Intel lists the shipped configuration downloads; from 0.6.2 relay.txt, hosting.txt and p2p.txt decide too. Intel is built from the same operator server lists as this dataset's VPN labels and from two of the proxy cohort's lists: its coverage here is circular (see the circularity table)."
 }
