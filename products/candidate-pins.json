@@ -232,5 +232,23 @@
       "waterfall"
     ],
     "version_type": "candidate"
+  },
+  "connectionguard-0.7.0-rc.2": {
+    "project": "connectionguard",
+    "version": "0.7.0-rc.2",
+    "path": "candidates/connection-guard-0.7.0-rc.2.jar",
+    "sha256": "a99856d81b87d53828e9125d1eb57b40c12a0db3ec4ea9a06adf902ed2701967",
+    "filename": "connection-guard-0.7.0-rc.2-all.jar",
+    "source": "gerolndnr/connection-guard release candidate 0.7.0-rc.2, PRE-CHECK before its merge: Build run 47534996508 (attempt 3) of PR #128, which builds refs/pull/128/merge 0867bbdf633613c6d8ed8b9cf84b11726064ea38 = master 5fb584e plus the version change; artifact SHA256SUMS matches. Temurin 8, 17 and 21 of the run.",
+    "loaders": [
+      "bukkit",
+      "bungeecord",
+      "folia",
+      "paper",
+      "spigot",
+      "velocity",
+      "waterfall"
+    ],
+    "version_type": "candidate"
   }
 }

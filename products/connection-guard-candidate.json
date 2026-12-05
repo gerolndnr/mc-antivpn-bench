@@ -1,16 +1,16 @@
 {
   "id": "connection-guard-candidate",
-  "name": "Connection Guard 0.7.0-rc.1 (release candidate for 0.7.0)",
-  "relationship": "Release candidate 0.7.0-rc.1 of Connection Guard (master 2b3f498, PR #120), measured in every family against 0.6.2 before 0.7.0 is released (the plugin's docs/RELEASING.md). Same adapter as 0.6.2: no key the profiles set changed and the data folders are the same. Not a public product and never in the README overview (pre_release).",
+  "name": "Connection Guard 0.7.0-rc.2 (pre-check before the candidate's merge)",
+  "relationship": "Release candidate 0.7.0-rc.2 of Connection Guard, measured before PR #128 is merged: the Build of the PR (master 5fb584e plus version) so that a start-time fix can be checked without spending a candidate. Same adapter as 0.6.2: no key the profiles set changed and the data folders are the same. Not a public product and never in the README overview (pre_release).",
   "pre_release": true,
   "license": "MIT",
   "source": "https://github.com/gerolndnr/connection-guard",
   "listing": "https://modrinth.com/plugin/connectionguard",
   "pins": {
-    "paper": "connectionguard-0.7.0-rc.1",
-    "folia": "connectionguard-0.7.0-rc.1",
-    "velocity": "connectionguard-0.7.0-rc.1",
-    "bungee": "connectionguard-0.7.0-rc.1"
+    "paper": "connectionguard-0.7.0-rc.2",
+    "folia": "connectionguard-0.7.0-rc.2",
+    "velocity": "connectionguard-0.7.0-rc.2",
+    "bungee": "connectionguard-0.7.0-rc.2"
   },
   "previous_pins": {
     "paper": "connectionguard-0.6.2",
