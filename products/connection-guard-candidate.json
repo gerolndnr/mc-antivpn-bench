@@ -1,7 +1,7 @@
 {
   "id": "connection-guard-candidate",
-  "name": "Connection Guard 0.7.0-rc.2 (pre-check before the candidate's merge)",
-  "relationship": "Release candidate 0.7.0-rc.2 of Connection Guard, measured before PR #128 is merged: the Build of the PR (master 5fb584e plus version) so that a start-time fix can be checked without spending a candidate. Same adapter as 0.6.2: no key the profiles set changed and the data folders are the same. Not a public product and never in the README overview (pre_release).",
+  "name": "Connection Guard 0.7.0-rc.2 (second pre-check before the candidate's merge)",
+  "relationship": "Release candidate 0.7.0-rc.2 of Connection Guard, measured before PR #128 is merged: the Build of the PR (master 3c36ec8 plus version), which adds the lookup-queue fix (#130) to the first pre-check's state, so that it can be checked without spending a candidate. Same adapter as 0.6.2: no key the profiles set changed and the data folders are the same. Not a public product and never in the README overview (pre_release).",
   "pre_release": true,
   "license": "MIT",
   "source": "https://github.com/gerolndnr/connection-guard",
