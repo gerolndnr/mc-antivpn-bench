@@ -285,7 +285,8 @@ def merge(chosen, providers, profile, base):
                     for line in answers:
                         row = json.loads(line)
                         if row.get('service') == sid:
-                            kept.append(json.dumps(dict(row, id=ids.get(row['id'], row['id']))) + '\n')
+                            # The run, so the overview counts a kept service only with the other services of its run.
+                            kept.append(json.dumps(dict(row, id=ids.get(row['id'], row['id']), run=str(rid))) + '\n')
         with open(os.path.join(target, 'providers', 'summary.json'), 'w') as handle:
             json.dump(dict(newest, services=services), handle)
         if kept:
