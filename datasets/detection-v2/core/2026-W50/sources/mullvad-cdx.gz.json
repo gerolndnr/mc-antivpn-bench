@@ -1,0 +1,1 @@
+{"url": "https://web.archive.org/cdx/search/cdx?url=api.mullvad.net/www/relays/all/&output=json&fl=timestamp,statuscode&filter=statuscode:200&from=2025", "fetched_at": "2026-12-07T07:54:25+00:00", "sha256": "865bcbb5ca664d3f47ad65fd309e4c715f4c485c83f0a32c7dd5bef1ec176876", "bytes": 289, "public": true}
