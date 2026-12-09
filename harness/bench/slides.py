@@ -282,6 +282,9 @@ def all_ok(values):
 def slide_providers(d):
     prov = d['prov']
     services = sorted(prov['services'].items(), key=lambda x: rank_key(x[1]))
+    # The benchmark author's own service is not ranked (as in the overview): its lists label the dataset.
+    own = [v for s, v in services if v.get('own')]
+    services = [(s, v) for s, v in services if not v.get('own')]
     shown = [(s, v) for s, v in services if not unavailable(v)][:8]
     lead_s, lead_v = shown[0]
     lo = min(score_range(v)[0] for _, v in shown)
@@ -292,8 +295,7 @@ def slide_providers(d):
     rows = []
     for s, v in shown:
         a, b = score_range(v)
-        tag = ' <sup>own</sup>' if v.get('own') else ''
-        rows.append(f'<div class="hbar {"best" if s == lead_s else ""}"><div class="n">{esc(v["name"])}{tag}</div>'
+        rows.append(f'<div class="hbar {"best" if s == lead_s else ""}"><div class="n">{esc(v["name"])}</div>'
                     f'<div class="range"><div class="axis"></div><div class="span" style="left:{pos(a)};right:calc(100% - {pos(b)})"></div>'
                     f'<div class="dot" style="left:{pos(score(v))}"></div></div>'
                     f'<div class="v">{score(v):.1f}<small>{v["caught"]}/{v["bad"]} · {v["refused"]}/{v["good"]}</small></div></div>')
@@ -303,9 +305,10 @@ def slide_providers(d):
            f'{prov["meta"]["subjects"]} addresses sent straight to each service at its own quota. Top {len(shown)} shown.')
     body = f'''<div class="hbars">{''.join(rows)}</div><div class="scale"><div></div><div><span>{lo}</span><span>100</span></div><div></div></div>'''
     notes = ['Dot: score; bar: 95 % range from both shares. Values under the score: caught of 382 · refused of 310.']
-    if any(v.get('own') for _, v in shown):
-        notes.append('own: built by the benchmark\'s author. Its VPN, Tor and proxy lists come from the same sources that label those '
-                     'addresses (proxies since 27 November 2026).')
+    for v in own:
+        notes.append(f'Not ranked: {v["name"]}, built by the benchmark\'s author ({v["caught"]}/{v["bad"]} caught · {v["refused"]}/{v["good"]} '
+                     'refused). Its VPN, Tor and proxy lists come from the same sources that label those addresses (proxies since 27 November '
+                     '2026), so its numbers show coverage.')
     if any(v.get('from_date') for _, v in shown):
         notes.append('Services down in, or not part of, the newest run keep their result from an earlier run.')
     return title, sub, body, notes, f'providers, {(prov.get("meta") or {}).get("started", "")[:10]}'

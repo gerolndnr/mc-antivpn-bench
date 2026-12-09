@@ -375,10 +375,18 @@ def providers(dirs):
                     continue
                 if row['service'] in summary['services'] and row['id'] not in stale:
                     by_service.setdefault(row['service'], []).append(row)
-        # Every service is counted on the same addresses: those every one of them was asked about.
-        shared = set.intersection(*({r['id'] for r in rows} for rows in by_service.values())) if by_service else set()
+        # Every service is counted on the same addresses as the other services of its run: those every one of them was
+        # asked about. A service kept from an earlier run (bench.latest tags its answers with that run) was asked about
+        # that run's draw of the dataset; cutting everyone down to the overlap of two draws left 206 of 829 addresses
+        # on 6 December 2026, when two services were down in the newest run.
+        runs = {}
         for sid, rows in by_service.items():
-            rows = [r for r in rows if r['id'] in shared]
+            runs.setdefault(rows[0].get('run'), []).append(sid)
+        shared = {run: set.intersection(*({r['id'] for r in by_service[sid]} for sid in sids)) for run, sids in runs.items()}
+        # The table's address count: that of the run most services come from, normally the newest.
+        summary['shared'] = len(shared[max(runs, key=lambda run: len(runs[run]))]) if runs else 0
+        for sid, rows in by_service.items():
+            rows = [r for r in rows if r['id'] in shared[rows[0].get('run')]]
             # Only the counts change; who the service is, how it was asked and its answer times stay as recorded.
             bad = [r for r in rows if r['label'] != 'non_vpn']
             good = [r for r in rows if r['label'] == 'non_vpn']
@@ -861,7 +869,11 @@ def build(dirs, labels=None, theme='dark', title=None, all_versions=False):
     if prov:
         from .score import REFUSAL_WEIGHT, rank_key, score, unavailable
         services = sorted(prov['services'].items(), key=lambda x: rank_key(x[1]))
-        down = {s for s, v in services if unavailable(v)}
+        # The benchmark author's own service is shown apart and not ranked: its lists come from the sources that label
+        # the dataset, so its numbers show coverage, not detection. It takes no accent and no place in the order.
+        own = [(s, v) for s, v in services if v.get('own')]
+        services = [(s, v) for s, v in services if not v.get('own')]
+        down = {s for s, v in services + own if unavailable(v)}
         scores = {s: None if s in down else score(v) for s, v in services}
         caught = {s: v['caught'] / v['bad'] if v['bad'] and s not in down else None for s, v in services}
         # Fewest refusals only counts for services that also catch: a service that flags nothing refuses nobody.
@@ -877,28 +889,36 @@ def build(dirs, labels=None, theme='dark', title=None, all_versions=False):
         # and mobile addresses answered positive.
         rate = lambda k, n, gone: '–' if gone or not n else f'{100 * k / n:.1f} %'
         tags = lambda s, v: ''.join(f' <span class="frac">{t}</span>' for t in (
-            'own, see note' if v.get('own') else '', f'earlier run, {short_date(v["from_date"])}' if v.get('from_date') else '') if t)
-        body = [('', [td(esc(v['name']) + tags(s, v)),
-                      td('<span class="na">unavailable</span>' if s in down else f'{scores[s]:.1f}', 'best' if s in ws_ else ''), td(f'{v["caught"]}/{v["bad"]}', 'best' if s in wc else ''),
+            'see note' if v.get('own') else '', f'earlier run, {short_date(v["from_date"])}' if v.get('from_date') else '') if t)
+        row = lambda s, v, ranked: ('', [td(esc(v['name']) + tags(s, v)),
+                      td('<span class="na">unavailable</span>' if s in down else f'{scores[s]:.1f}' if ranked else '<span class="na">not ranked</span>',
+                         'best' if s in ws_ else ''), td(f'{v["caught"]}/{v["bad"]}', 'best' if s in wc else ''),
                       td(rate(v['caught'], v['bad'], s in down or not v['answered']), 'best' if s in wc else ''),
                       td(f'{v["refused"]}/{v["good"]}', 'best' if s in wr else ''),
                       td(rate(v['refused'], v['good'], s in down or not v['answered']), 'best' if s in wr else ''), td(f'{v["answered"]}/{v["subjects"]}'),
                       td(fmt_ms(v['ms_p50']), 'best' if s in ws else ''),
                       td('local lists, no quota' if v.get('local') else 'key' if v['keyed'] else 'keyless', 'best' if s in wa else '')])
-                for s, v in services]
+        # The ranked services, then the own service under its own heading.
+        body = [row(s, v, True) for s, v in services]
+        if own:
+            body.append(('groupr', ['<td class="group" colspan="9">Not ranked · the benchmark author\'s own service</td>']))
+            body += [row(s, v, False) for s, v in own]
         gone = stale_note(prov.get('stale') or {})
         if gone:
             body.append(('', [f'<td colspan="9" class="na" style="white-space:normal;font-size:12.5px;height:44px">Not counted: {gone} '
                               'of the dataset that had left the Tor exit list or the proxy list by the start of a run shown here.</td>']))
-        if any(v.get('own') for _, v in services):
+        if any(v.get('from_date') for _, v in services + own):
+            body.append(('', [f'<td colspan="9" class="na" style="white-space:normal;font-size:12.5px;height:44px">Earlier run: a service that was down in, '
+                              'or not part of, the newest run keeps its earlier result, counted on the addresses of that run.</td>']))
+        if own:
             body.append(('', [f'<td colspan="9" class="na" style="white-space:normal;font-size:12.5px;height:44px">Own: Connection Guard Intel is the '
-                              'benchmark author\'s project. Its VPN, Tor and proxy lists come from the same sources that label those addresses '
-                              '(proxies: monosans and proxifly, since 27 November 2026), so those numbers show coverage.</td>']))
+                              'benchmark author\'s project and not ranked. Its VPN, Tor and proxy lists come from the same sources that label those '
+                              'addresses (proxies: monosans and proxifly, since 27 November 2026), so its numbers show coverage, not detection.</td>']))
         place([table_card('Detection services on their own', f'Score = 100 × (share caught − {REFUSAL_WEIGHT} × share refused) − 5 per second of median time. '
                           'Each service at its own quota; hosting alone is not a hit. Flag rates of all addresses; unanswered counts as not flagged.',
                           ['Service', 'Score', 'VPN, Tor, proxies caught', 'True flags', 'Home and mobile refused', 'False flags', 'Answered',
                            'Median time', 'Access'],
-                          body, ['19%', '7%', '13%', '8%', '13%', '8%', '10%', '10%', '12%'], tag=f'{max((v["bad"] + v["good"] for v in prov["services"].values()), default=prov["meta"]["subjects"])} addresses')], '1fr')
+                          body, ['19%', '7%', '13%', '8%', '13%', '8%', '10%', '10%', '12%'], tag=f'{prov.get("shared") or max((v["bad"] + v["good"] for v in prov["services"].values()), default=prov["meta"]["subjects"])} addresses')], '1fr')
 
     runs = ', '.join(sorted({str(m.get('run_id', '')).split('-')[0] for m in ms}))
     commits = sorted({(m['environment'].get('bench_commit') or '')[:7] for m in ms if m.get('environment')} - {''})

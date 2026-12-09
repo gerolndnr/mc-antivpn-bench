@@ -551,6 +551,39 @@ class Overview(unittest.TestCase):
                              ['connection-guard-candidate', 'foxgate'])
             self.assertIsNone(__import__('re').search(r'\b\d{1,3}(\.\d{1,3}){3}\b', page.split('</style>', 1)[1]))
 
+    def test_own_service_is_shown_apart_and_not_ranked(self):
+        # Connection Guard Intel's lists label the dataset: its row shows coverage, so it takes no score, no accent and
+        # no place in the order of the other services.
+        from bench import overview
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, 'providers'))
+            entry = lambda name, caught, **extra: dict(dict(name=name, caught=caught, bad=10, refused=0, good=5, subjects=15, answered=15,
+                                                            ms_p50=80, keyed=False, errors={}), **extra)
+            services = {'cg-intel': entry('Connection Guard Intel', 10, own=True, local=True, ms_p50=0.05),
+                        'zowi': entry('zowi', 9), 'ipquery': entry('IPQuery', 7)}
+            json.dump(dict(meta=dict(started='2026-12-06T07:20:55+00:00', subjects=15), services=services, chains=[]),
+                      open(os.path.join(tmp, 'providers', 'summary.json'), 'w'))
+            json.dump(dict(run_id='1-providers', environment=dict(started='2026-12-06T07:20:55+00:00')), open(os.path.join(tmp, 'manifest.json'), 'w'))
+            saved = os.environ.get('BENCH_FRESHNESS')
+            os.environ['BENCH_FRESHNESS'] = 'off'
+            try:
+                md = overview.markdown(overview.build([tmp])[0])
+            finally:
+                if saved is None:
+                    os.environ.pop('BENCH_FRESHNESS')
+                else:
+                    os.environ['BENCH_FRESHNESS'] = saved
+        rows = [line for line in md.splitlines() if line.startswith('| ')]
+        names = [line.split('|')[1].strip() for line in rows]
+        # Below the ranked services, under its own heading.
+        order = ['zowi', 'IPQuery', "***Not ranked · the benchmark author's own service***", 'Connection Guard Intel (see note)']
+        self.assertEqual([n for n in names if n in order], order)
+        intel = next(line for line in rows if line.startswith('| Connection Guard Intel'))
+        self.assertIn('| not ranked |', intel)
+        self.assertNotIn('**', intel)
+        zowi = next(line for line in rows if line.startswith('| zowi'))
+        self.assertIn('**9/10**', zowi)
+
     def test_version_order(self):
         from bench import overview
         self.assertLess(overview.version_key('1.2.0-pre10'), overview.version_key('1.2.0'))
@@ -1262,6 +1295,54 @@ class ServiceDownDuringRun(unittest.TestCase):
         self.assertNotIn('from_date', merged['services']['ipquery'])
         self.assertEqual(merged['services']['zowi']['from_date'], '2026-10-07')
         self.assertTrue(score.unavailable(entry(0, {'timeout': 10, 'unavailable': 682})))
+
+    def test_a_kept_service_does_not_cut_the_newest_run_down_to_its_addresses(self):
+        # 6 December 2026: two services down in the newest run kept their result from a run on another draw of the
+        # dataset, and every service was counted on the 206 addresses both draws shared instead of 829.
+        from bench import latest, overview
+        base = tempfile.mkdtemp()
+        draws = {2: [f'vpn-{i:03d}' for i in range(10)] + [f'home-{i:03d}' for i in range(6)],
+                 1: [f'vpn-{i:03d}' for i in range(8, 14)] + [f'home-{i:03d}' for i in range(4, 8)]}
+        def entry(name, answered, n):
+            return dict(name=name, caught=0, bad=0, refused=0, good=0, subjects=n, answered=answered, ms_p50=80,
+                        errors={} if answered else {'timeout': 10, 'unavailable': n - 10}, caught_ci=None, refused_ci=None)
+        runs = {2: ('2026-12-06T07:20:55+00:00', dict(ipquery=True, kauri=False)),
+                1: ('2026-11-29T07:12:55+00:00', dict(ipquery=True, kauri=True))}
+        for run_id, (started, up) in runs.items():
+            folder = os.path.join(base, str(run_id), 'providers')
+            os.makedirs(folder)
+            ids = draws[run_id]
+            json.dump(dict(meta=dict(started=started, subjects=len(ids)), chains=[],
+                           services={sid: entry(sid, len(ids) if ok else 0, len(ids)) for sid, ok in up.items()}),
+                      open(os.path.join(folder, 'summary.json'), 'w'))
+            with open(os.path.join(folder, 'answers.jsonl'), 'w') as handle:
+                for sid, ok in up.items():
+                    for i in ids:
+                        label = 'vpn' if i.startswith('vpn') else 'non_vpn'
+                        row = dict(service=sid, id=i, cohort=label, label=label)
+                        if ok:
+                            row['verdict'] = 'positive' if label == 'vpn' else 'negative'
+                        handle.write(json.dumps(row) + '\n')
+            json.dump(dict(products=[], environment=dict(started=started, dataset='v2')),
+                      open(os.path.join(base, str(run_id), 'manifest.json'), 'w'))
+        saved, saved_env = latest.runs, os.environ.get('BENCH_FRESHNESS')
+        latest.runs = lambda repo, limit: [dict(id=2), dict(id=1)]
+        os.environ['BENCH_FRESHNESS'] = 'off'
+        try:
+            chosen, providers, profile = latest.select('x', base)
+            prov = overview.providers(latest.merge(chosen, providers, profile, base)['providers'])
+        finally:
+            latest.runs = saved
+            if saved_env is None:
+                os.environ.pop('BENCH_FRESHNESS')
+            else:
+                os.environ['BENCH_FRESHNESS'] = saved_env
+        counts = lambda sid: {k: prov['services'][sid][k] for k in ('subjects', 'bad', 'caught', 'good', 'refused')}
+        # The newest run's service on all 16 addresses of its draw, the kept one on all 10 of its own; not both on 4.
+        self.assertEqual(counts('ipquery'), dict(subjects=16, bad=10, caught=10, good=6, refused=0))
+        self.assertEqual(counts('kauri'), dict(subjects=10, bad=6, caught=6, good=4, refused=0))
+        self.assertEqual(prov['services']['kauri']['from_date'], '2026-11-29')
+        self.assertEqual(prov['shared'], 16)
 
 
 class AdaptivePacing(unittest.TestCase):
