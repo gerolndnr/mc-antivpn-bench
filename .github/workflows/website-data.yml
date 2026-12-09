@@ -103,6 +103,15 @@ jobs:
       - name: Verify the published data snapshot
         if: steps.deploy.outputs.published == 'true'
         run: |
-          curl --fail --silent --show-error --retry 3 --max-time 30 \
-            "https://connectionguard.net/site-data.json?run=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/site-data.json"
+          # A new version takes a few seconds to reach every Cloudflare location (run 48423911851 read the previous
+          # one 2 s after the deploy), so ask again for up to a minute before calling the deploy failed.
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --retry 3 --max-time 30 \
+                "https://connectionguard.net/site-data.json?run=$GITHUB_RUN_ID-$attempt" -o "$RUNNER_TEMP/site-data.json" \
+              && cmp --silent apps/site/dist/site-data.json "$RUNNER_TEMP/site-data.json"; then
+              echo "Published data snapshot verified (attempt $attempt)."
+              exit 0
+            fi
+            sleep 5
+          done
           cmp apps/site/dist/site-data.json "$RUNNER_TEMP/site-data.json"
