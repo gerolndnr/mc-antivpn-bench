@@ -10,6 +10,8 @@ direction: a plugin or service that still flags it is not credited, one that doe
 - Proxies: every proxy of the dataset is on proxifly's list (the one source list that is both updated and keeps its
   history). A proxy not in proxifly's newest version before the run start had dropped off it. vakhov's list has not
   changed since February 2026 and monosans keeps no history, so neither can say whether a proxy was still listed.
+- Residential VPN exits (bench.p2p): an exit drawn more than p2p.FRESH_HOURS before the run start. A home
+  connection's address can change, and its next holder is somebody else. Needs no network and no record.
 
 Each check is written to datasets/freshness/<start>[-<version>].json with its evidence, so it can be re-checked without the
 network; `python3 -m bench.freshness <start>...` computes missing ones.
@@ -26,7 +28,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import artifacts, dataset
+from . import artifacts, dataset, p2p
 
 RECORDS = os.path.join(artifacts.ROOT, 'datasets', 'freshness')
 CACHE = os.path.join(artifacts.ROOT, 'cache', 'freshness')
@@ -185,7 +187,16 @@ def stale(dirs):
             ids = dataset.stable_ids(version)
             for sid, reason in record['stale'].items():
                 out.setdefault(ids.get(sid, sid), reason)
+        out.update({sid: reason for sid, reason in residential_vpn_stale(started, version).items() if sid not in out})
     return out
+
+
+def residential_vpn_stale(start, version):
+    """Residential VPN exits of `version` drawn more than p2p.FRESH_HOURS before `start`: id -> reason."""
+    start, limit = parse_time(start), datetime.timedelta(hours=p2p.FRESH_HOURS)
+    return {item['id']: f'drawn more than {p2p.FRESH_HOURS} h before the run start'
+            for item in dataset.public_items(version) if item['cohort'] == p2p.COHORT
+            and start - parse_time(item['evidence']['drawn_at']) > limit}
 
 
 def main():

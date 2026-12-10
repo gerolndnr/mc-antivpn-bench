@@ -71,8 +71,10 @@ class Recorder:
         os.makedirs(self.public, exist_ok=True)
         os.makedirs(self.private, exist_ok=True)
         self.subject_map = {}
-        # The run's dataset and v1 (the performance wave is drawn around v1's home addresses).
-        for path in dict.fromkeys([scenarios.PRIVATE, dataset.private_path('v1')]):
+        # The run's dataset and v1 (the performance wave is drawn around v1's home addresses), and the day's residential
+        # VPN exits (bench.p2p): their addresses are personal data and appear in public results as ids only.
+        for path in dict.fromkeys([scenarios.PRIVATE, dataset.private_path('v1'),
+                                   dataset.residential_vpn_private_path(scenarios.DATASET_VERSION)]):
             if not os.path.exists(path):
                 continue
             for line in open(path):

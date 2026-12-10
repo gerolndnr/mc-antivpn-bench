@@ -181,7 +181,9 @@ def select(repo, base, limit=250, previous=None, dates=None):
                     chosen[family].setdefault(product, [(run_id, folder, files)])
         version = dataset.run_version(manifest)
         core = dataset.core_of(version)
-        for profile, chunk, path, products in detection_passes(folder, len(dataset.public_items(version))):
+        # Complete means the whole main dataset: residential VPN exits come only with their sealed file (bench.p2p), and
+        # the overview counts every product on the addresses all of them were measured on.
+        for profile, chunk, path, products in detection_passes(folder, sum(1 for e in dataset.public_items(version) if e.get('cohort') != 'residential_vpn')):
             # A run with keys counts only for the optimal profile; the optimal profile only from a run with keys.
             if keyed != (profile == OPTIMAL):
                 continue

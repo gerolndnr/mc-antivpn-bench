@@ -185,6 +185,25 @@ jobs:
           gh run download "${{ inputs.state_from_run }}" -n interposer-state -D "$RUNNER_TEMP/sealed"
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:ARTIFACT_KEY -in "$RUNNER_TEMP/sealed/interposer-state.tgz.enc" \
             | tar xzf - -C "$RUNNER_TEMP/work/state"
+      # Residential VPN exits (bench.p2p, METHODOLOGY 6): their addresses exist only in the dataset run that drew them,
+      # sealed with ARTIFACT_KEY. Without that artifact (cohort off, expired after 30 days, no key) a run measures the
+      # other cohorts; the overview then counts no residential VPN exit for any plugin.
+      - name: Residential VPN exits (sealed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
+          VERSION: ${{ steps.nightly.outputs.dataset }}
+        run: |
+          manifest="datasets/detection-v2/$VERSION/manifest.json"
+          [ -f "$manifest" ] || exit 0
+          run=$(python3 -c 'import json, sys; print((json.load(open(sys.argv[1])).get("residential_vpn") or {}).get("dataset_run") or "")' "$manifest")
+          if [ -z "$run" ] || [ -z "$ARTIFACT_KEY" ]; then echo "no residential VPN exits for $VERSION"; exit 0; fi
+          mkdir -p "$RUNNER_TEMP/residential" cache/private
+          if ! gh run download "$run" -n residential-vpn-private -D "$RUNNER_TEMP/residential"; then
+            echo "::warning::residential VPN exits of $VERSION are unavailable (dataset run $run)"; exit 0
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:ARTIFACT_KEY -in "$RUNNER_TEMP/residential/residential_vpn.jsonl.enc" \
+            -out "cache/private/detection-v2-$VERSION.residential_vpn.private.jsonl"
       - name: Materialize dataset (RIPE Atlas archive)
         run: |
           # v1 always (the performance wave is drawn around its home addresses), and the run's version.

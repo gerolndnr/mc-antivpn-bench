@@ -84,8 +84,24 @@ def secrets_spec(canaries):
     return spec
 
 
-def measurement_rules(extra=None, default='record', normalize_quota=True):
-    rules = [PLAYER_ACCOUNTS, dict(name='telemetry', hosts=TELEMETRY, action='deny'),
+def lookup_egress(adapters):
+    """Rules for detection services that live on a host the fixture otherwise blocks as telemetry: an adapter names
+    the host and the paths of its service (`lookup_egress`, e.g. Connection Guard's address check on
+    api.connectionguard.net, from 0.6.3). They are recorded like every other detection service and go ahead of the
+    telemetry rule, so the host's other paths (heartbeats, sync) stay blocked."""
+    rules, seen = [], set()
+    for adapter in adapters:
+        for rule in adapter.get('lookup_egress') or []:
+            key = (tuple(rule['hosts']), tuple(rule['paths']))
+            if key not in seen:
+                seen.add(key)
+                rules.append(dict(name=f'lookup-{rule["hosts"][0]}', hosts=list(rule['hosts']), paths=list(rule['paths']),
+                                  action='record'))
+    return rules
+
+
+def measurement_rules(extra=None, default='record', normalize_quota=True, lookups=None):
+    rules = [PLAYER_ACCOUNTS, *(lookups or []), dict(name='telemetry', hosts=TELEMETRY, action='deny'),
              dict(name='updates', hosts=UPDATES, action='deny'),
              dict(name='libraries', hosts=LIBRARIES, action='passthrough')]
     rules += list(extra or [])

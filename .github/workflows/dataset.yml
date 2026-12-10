@@ -3,7 +3,8 @@ name: dataset
 # Builds the day's detection dataset version (METHODOLOGY 6): the week's core (VPN servers, home and mobile probes) on
 # the first build of an ISO week, the day's Tor exits and proxies every day. Its success starts the nightly benchmark (one
 # run per plugin, bench.yml) and it commits datasets/detection-v2. Volunteers' addresses never leave the runner: the core's private file is
-# rebuilt from the public RIPE Atlas archive whenever it is needed.
+# rebuilt from the public RIPE Atlas archive whenever it is needed. Residential VPN exits (bench.p2p), when the repository variable
+# RESIDENTIAL_VPN is on, leave it only encrypted with ARTIFACT_KEY (artifact residential-vpn-private), for the bench runs.
 on:
   schedule:
     - cron: '5 0 * * *'
@@ -29,7 +30,30 @@ jobs:
       - name: Build
         env:
           GITHUB_TOKEN: ${{ github.token }}  # last-change dates of the GitHub-hosted proxy lists
+          # Residential VPN exits (METHODOLOGY 6): the bench's own MysteriumVPN sign-in, never Intel Cloud's; ARTIFACT_KEY
+          # derives their public ids. Both only reach the build while the cohort is on.
+          RESIDENTIAL_VPN: ${{ vars.RESIDENTIAL_VPN }}
+          MYST_BENCH_REFRESH_TOKEN: ${{ vars.RESIDENTIAL_VPN == 'on' && secrets.MYST_BENCH_REFRESH_TOKEN || '' }}
+          ARTIFACT_KEY: ${{ vars.RESIDENTIAL_VPN == 'on' && secrets.ARTIFACT_KEY || '' }}
         run: PYTHONPATH=harness python -m bench.dataset build-day
+      - name: Seal residential VPN exits
+        if: vars.RESIDENTIAL_VPN == 'on'
+        env:
+          ARTIFACT_KEY: ${{ secrets.ARTIFACT_KEY }}
+        run: |
+          version=$(cat datasets/detection-v2/CURRENT)
+          file="cache/private/detection-v2-$version.residential_vpn.private.jsonl"
+          if [ ! -f "$file" ] || [ -z "$ARTIFACT_KEY" ]; then echo "no residential VPN exits drawn for $version"; exit 0; fi
+          mkdir -p sealed
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:ARTIFACT_KEY -in "$file" -out sealed/residential_vpn.jsonl.enc
+          rm -f "$file"
+      - uses: actions/upload-artifact@v4
+        if: vars.RESIDENTIAL_VPN == 'on'
+        with:
+          name: residential-vpn-private
+          path: sealed/residential_vpn.jsonl.enc
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Commit
         run: |
           git add datasets/detection-v2

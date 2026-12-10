@@ -27,6 +27,9 @@ PRODUCT_ORDER = ['connection-guard-062', 'connection-guard-061', 'connection-gua
 CATCH = [('commercial_vpn', 'Commercial VPNs'), ('fresh_vpn', 'Newly added VPN servers'), ('vpn_v6', 'VPNs over IPv6'),
          ('tor', 'Tor exits'), ('proxy', 'Public proxies')]
 SPARE = [('residential', 'Home connections'), ('residential_v6', 'Home connections, IPv6'), ('mobile_cgnat', 'Mobile networks')]
+# Home connections that a peer-to-peer VPN sells as exits (bench.p2p): graded, but in a group of their own and outside
+# the rates, since they come from one network that Connection Guard's own service collects (METHODOLOGY 1 and 6).
+APART = [('residential_vpn', 'Residential VPN exits (MysteriumVPN)')]
 # Volunteers' probes that do not leave from a home connection (bench.dataset.ungraded): shown, never graded.
 UNGRADED = [('privacy_relay', 'Privacy relay (Cloudflare WARP)'), ('tunnel', 'Tunnel through a data centre'),
             ('not_access', 'Not an access network (tunnel, hosting, campus)')]
@@ -253,7 +256,7 @@ def detection(dirs, profile=None):
     rows = list(final.values())
     products = sorted({p for r in rows for p in r['products']}, key=lambda p: PRODUCT_ORDER.index(p) if p in PRODUCT_ORDER else 99)
     cohorts = {}
-    for cid, _ in CATCH + SPARE + UNGRADED:
+    for cid, _ in CATCH + SPARE + APART + UNGRADED:
         subset = [r for r in rows if r['cohort'] == cid]
         if subset:
             cohorts[cid] = dict(n=len(subset), blocked={p: sum(1 for r in subset if r['products'].get(p, {}).get('blocked')) for p in products})
@@ -266,9 +269,10 @@ def detection(dirs, profile=None):
 
 def stale_note(counts):
     """'14 Tor exits and 5 public proxies' from stale counts, or ''."""
-    names = (('tor', 'Tor exit', 'Tor exits'), ('proxy', 'public proxy', 'public proxies'))
+    names = (('tor', 'Tor exit', 'Tor exits'), ('proxy', 'public proxy', 'public proxies'),
+             ('residential_vpn', 'residential VPN exit', 'residential VPN exits'))
     parts = [f'{counts[c]} {one if counts[c] == 1 else many}' for c, one, many in names if counts.get(c)]
-    return ' and '.join(parts)
+    return ', '.join(parts[:-1]) + (' and ' if len(parts) > 1 else '') + parts[-1] if parts else ''
 
 
 def stale_counts(stale):
@@ -727,7 +731,8 @@ def build(dirs, labels=None, theme='dark', title=None, all_versions=False):
             catch_n = sum(det['cohorts'][cid]['n'] for cid, _ in CATCH if cid in det['cohorts'])
             caught = {pid: sum(det['cohorts'][cid]['blocked'][pid] for cid, _ in CATCH if cid in det['cohorts']) for pid in cols}
             blockers = {pid for pid in cols if caught[pid] >= catch_n / 2}
-            for group, cohorts, low in (('Should be blocked', CATCH, False), ('Should get in', SPARE, True)):
+            for group, cohorts, low, pooled in (('Should be blocked', CATCH, False, True), ('Should get in', SPARE, True, True),
+                                                ('Residential VPN exits, apart', APART, False, False)):
                 only = (lambda d: {k: v for k, v in d.items() if k in blockers}) if low else (lambda d: d)
                 present = [(cid, label) for cid, label in cohorts if cid in det['cohorts']]
                 if not present:
@@ -745,6 +750,8 @@ def build(dirs, labels=None, theme='dark', title=None, all_versions=False):
                 n = sum(det['cohorts'][cid]['n'] for cid, _ in present)
                 tot = {pid: sum(det['cohorts'][cid]['blocked'][pid] for cid, _ in present) for pid in cols}
                 w = best(only(tot), low)
+                if not pooled:
+                    continue
                 body.append(('total', [td(('Blocked' if not low else 'Refused') + f' of {n}')] + [td(str(tot[pid]), 'best' if pid in w else '') for pid in cols]))
                 rates[low] = (n, tot, only)
             # True-flag rate: share of the addresses that should be blocked and were. False-flag rate: share of the home and
@@ -774,11 +781,17 @@ def build(dirs, labels=None, theme='dark', title=None, all_versions=False):
                                   f'{esc(who)} ask{"s" if len(bare) == 1 else ""} ProxyCheck without a key, as shipped. ProxyCheck answers '
                                   '100 such lookups a day per server; each plugin ran on a server of its own, and after its 100 '
                                   'ProxyCheck answered it no more, as on a busy real server.</td>']))
+            if any(cid in det['cohorts'] for cid, _ in APART):
+                body.append(('', [f'<td colspan="{1 + len(cols)}" class="na" style="white-space:normal;font-size:12.5px;height:44px">'
+                                  'Residential VPN exits: home connections that MysteriumVPN, a peer-to-peer VPN, hands out as exits, '
+                                  "drawn daily from the operator's own API. Connection Guard's Intel Cloud collects this network's exits "
+                                  "with its author's paid subscription, so they are shown apart and outside the rates (METHODOLOGY 6).</td>"]))
             gone = stale_note(det.get('stale') or {})
             if gone:
                 body.append(('', [f'<td colspan="{1 + len(cols)}" class="na" style="white-space:normal;font-size:12.5px;height:44px">'
-                                  f'Not counted: {gone} of the dataset that had left the Tor exit list or the proxy list by the start of '
-                                  'a run shown here. Flagging them is neither right nor wrong any more.</td>']))
+                                  f'Not counted: {gone} of the dataset that had left the Tor exit list or the proxy list, or had been '
+                                  'drawn more than a day before, by the start of a run shown here. Flagging them is neither right nor '
+                                  'wrong any more.</td>']))
             if det.get('contested'):
                 n = det['contested']
                 body.append(('', [f'<td colspan="{1 + len(cols)}" class="na" style="white-space:normal;font-size:12.5px;height:44px">'

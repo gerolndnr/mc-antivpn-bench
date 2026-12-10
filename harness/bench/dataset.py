@@ -15,6 +15,8 @@ detection provider:
   residential     RIPE Atlas probes hosted at home (volunteer-tagged), public egress
   mobile_cgnat    RIPE Atlas probes on LTE/4G/5G/Starlink, public (CGNAT) egress
   *_v6            the same sources' IPv6 addresses
+  residential_vpn residential exits of MysteriumVPN, a peer-to-peer VPN: the exit address the operator's API reports
+                  for a connect (bench.p2p; daily, when switched on). Personal data: public files carry keyed ids only.
 
 Every item records source URL, fetch time and the SHA-256 of the raw snapshot.
 Residential and mobile addresses belong to volunteers: the public dataset carries
@@ -47,6 +49,7 @@ import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
+from . import p2p
 from .artifacts import ROOT, USER_AGENT
 
 OUT = os.path.join(ROOT, 'datasets', 'detection-v1')
@@ -730,19 +733,26 @@ def build_day(date=None):
     private = private_path(version)
     write_jsonl(private, items, public=False)
     write_jsonl(os.path.join(out, 'dataset.public.jsonl'), items)
+    # Residential VPN exits (bench.p2p): a file of their own, since their addresses cannot be rebuilt from a public
+    # source. An exit that is on any other cohort's list is not drawn.
+    os.makedirs(out, exist_ok=True)
+    residential_vpn = p2p.build(out, residential_vpn_private_path(version), {e['ip'] for e in items},
+                                random.Random(seed_of(f'{version}-{p2p.COHORT}')))
     manifest = dict(schema=2, name=f'mc-antivpn-bench detection v2 {version}', version=version, core=week,
                     seed=seed_of(version), built_at=now.isoformat(timespec='seconds'), counts=counts_of(items),
                     total=len(items), stats=dict(proxy_candidates=proxy_candidates, proxy_lists=sorted(lists),
                                                  proxy_lists_left_out=stale_lists, duplicates_dropped=dropped),
                     sources=dict(sorted(src.records.items())),
-                    sha256_private=hashlib.sha256(open(private, 'rb').read()).hexdigest())
+                    sha256_private=hashlib.sha256(open(private, 'rb').read()).hexdigest(),
+                    residential_vpn=residential_vpn)
     with open(os.path.join(out, 'manifest.json'), 'w') as handle:
         json.dump(manifest, handle, indent=2, sort_keys=True)
         handle.write('\n')
     with open(os.path.join(V2, 'CURRENT'), 'w') as handle:
         handle.write(version + '\n')
     print(json.dumps(dict(version=version, core=week, counts=manifest['counts'], total=len(items),
-                          proxy_lists_left_out=stale_lists), indent=2))
+                          proxy_lists_left_out=stale_lists,
+                          residential_vpn={k: v for k, v in residential_vpn.items() if k != 'sha256_private'}), indent=2))
     return version
 
 
@@ -762,10 +772,36 @@ def private_path(version):
     return os.path.join(PRIVATE_DIR, 'detection-v1.private.jsonl' if version == 'v1' else f'detection-v2-{version}.private.jsonl')
 
 
+def residential_vpn_private_path(version):
+    return os.path.join(PRIVATE_DIR, f'detection-v2-{version}.{p2p.COHORT}.private.jsonl')
+
+
+def residential_vpn_items(version):
+    """A version's residential VPN exits with their addresses, when this machine has them: decrypted from the
+    dataset run's sealed artifact (bench workflow) and matching the manifest's hash. Otherwise none, and a run
+    measures the other cohorts only."""
+    path = residential_vpn_private_path(version)
+    expected = (manifest_of(version).get(p2p.COHORT) or {}).get('sha256_private')
+    if not expected or not os.path.exists(path):
+        return []
+    if hashlib.sha256(open(path, 'rb').read()).hexdigest() != expected:
+        sys.exit(f'residential VPN exits of {version} do not match the manifest hash')
+    return [json.loads(line) for line in open(path)]
+
+
+def manifest_of(version):
+    path = os.path.join(version_dir(version), 'manifest.json')
+    return json.load(open(path)) if os.path.exists(path) else {}
+
+
 def public_items(version):
-    """A version's public items (no volunteer addresses)."""
-    path = os.path.join(version_dir(version), 'dataset.public.jsonl')
-    return [json.loads(line) for line in open(path)] if os.path.exists(path) else []
+    """A version's public items (no volunteer addresses, no residential VPN exits' addresses)."""
+    out = []
+    for name in ('dataset.public.jsonl', f'{p2p.COHORT}.public.jsonl'):
+        path = os.path.join(version_dir(version), name)
+        if os.path.exists(path):
+            out += [json.loads(line) for line in open(path)]
+    return out
 
 
 _STABLE = {}

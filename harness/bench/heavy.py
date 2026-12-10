@@ -17,9 +17,9 @@ import time
 import urllib.parse
 
 from . import mcclient, netguard, products
-from .engine import Backend, Instance, ProductNotLoaded, measurement_rules, product_errors
+from .engine import Backend, Instance, ProductNotLoaded, lookup_egress, measurement_rules, product_errors
 from .interposer import CATCH_ALL_PORT, ip_literals
-from .scenarios import PRIVATE, blocked, player
+from .scenarios import DATASET_VERSION, PRIVATE, blocked, player
 
 DETECTION_PLATFORM = 'velocity'
 SUBJECT_INTERVAL_S = float(os.environ.get('BENCH_SUBJECT_INTERVAL_S', '5'))
@@ -31,11 +31,15 @@ from .pacing import (CALIBRATION, INTERVAL_MAX_S, INTERVAL_MIN_S, INTERVAL_START
                      PROBE_EVERY, Pacer, observed, watch)
 
 
-def dataset(version=None):
+def dataset(version=None, residential_vpn=False):
     """The run's dataset, or another version's (performance draws its wave around v1's home addresses, so its
-    numbers stay comparable while the detection dataset is renewed)."""
+    numbers stay comparable while the detection dataset is renewed). `residential_vpn`: with the day's residential VPN
+    exits, when this runner has them (bench.p2p; detection only)."""
     from . import dataset as datasets
-    return [json.loads(line) for line in open(datasets.private_path(version) if version else PRIVATE)]
+    items = [json.loads(line) for line in open(datasets.private_path(version) if version else PRIVATE)]
+    if residential_vpn:
+        items += datasets.residential_vpn_items(version or DATASET_VERSION)
+    return items
 
 
 def by_cohort(items, cohort, n, offset=0):
@@ -147,7 +151,7 @@ async def baselines(subject, canaries):
 
 # ------------------------------------------------------------------ detection
 async def detection(runtime, recorder, canaries, product_ids, profile):
-    items = dataset()
+    items = dataset(residential_vpn=True)
     rng = random.Random(SEED)
     order = items[:]
     rng.shuffle(order)
@@ -177,7 +181,7 @@ async def detection(runtime, recorder, canaries, product_ids, profile):
             instances.append(instance)
         if not instances:
             raise ProductNotLoaded('; '.join(f'{p}: {c[-300:]}' for p, c in not_loaded.items()))
-        runtime.rules(measurement_rules())
+        runtime.rules(measurement_rules(lookups=lookup_egress([i.adapter for i in instances])))
         starts = {}
         for instance in instances:
             starts[instance.product_id] = await instance.start()

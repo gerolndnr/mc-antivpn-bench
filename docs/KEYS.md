@@ -54,7 +54,7 @@ Until 13 October 2026, plugin runs could get the keys too: only in the interpose
 
 ## Private artifacts (`ARTIFACT_KEY`)
 
-Every run uploads `results-public` in the clear. Three artifacts can contain volunteers' addresses and are encrypted before upload: `results-private` (unmasked results), `interposer-logs` (egress log) and `interposer-state` (recorded provider answers, reused with `state_from_run`). Without the `ARTIFACT_KEY` secret they are not uploaded at all.
+Every run uploads `results-public` in the clear. Three artifacts can contain volunteers' addresses (and residential VPN exits) and are encrypted before upload: `results-private` (unmasked results), `interposer-logs` (egress log) and `interposer-state` (recorded provider answers, reused with `state_from_run`). Without the `ARTIFACT_KEY` secret they are not uploaded at all.
 
 Create the secret once in your own terminal. The value is generated and never printed:
 
@@ -70,6 +70,18 @@ gh run download <run-id> -R gerolndnr/mc-antivpn-bench -n results-private -D pri
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:$HOME/.mc-antivpn-bench-artifact-key \
   -in private-<run-id>/results-private.tgz.enc | tar xzf - -C private-<run-id>
 ```
+
+## Residential VPN exits (`MYST_BENCH_REFRESH_TOKEN`, variable `RESIDENTIAL_VPN`)
+
+The cohort `residential_vpn` (METHODOLOGY 6, `bench/p2p.py`) is drawn by the `dataset` workflow through MysteriumVPN's subscription API, with a sign-in of the bench's own. It must never be the sign-in Connection Guard's Intel Cloud harvests with: the two draw independently, and neither sees the other's exits.
+
+1. Sign the bench in once on your machine (MysteriumVPN's activation link, approved in your browser) and keep the refresh token in a file, never in the terminal.
+2. `gh secret set MYST_BENCH_REFRESH_TOKEN -R gerolndnr/mc-antivpn-bench < <that file>`
+3. `gh variable set RESIDENTIAL_VPN -R gerolndnr/mc-antivpn-bench --body on` switches the cohort on; `off` (or no variable) leaves it out of the day's version.
+
+A refresh answers with a new refresh token, and the old one stays valid (checked 30 November 2026), so the secret is not rewritten. When MysteriumVPN refuses it, the day's manifest says `the bench sign-in was refused` under `residential_vpn` and the version has no such cohort until you sign in again.
+
+The exits' addresses are personal data (the node operators' home connections). They leave the dataset runner only in the artifact `residential-vpn-private`, encrypted with `ARTIFACT_KEY` and kept 30 days; the public file names each exit by an HMAC of its address under a key derived from `ARTIFACT_KEY`. Bench runs decrypt the artifact of the dataset run their version names (`residential_vpn.dataset_run` in its manifest).
 
 ## Bought products (`PRIVATE_PLUGINS_TOKEN`)
 
