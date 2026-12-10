@@ -1,0 +1,54 @@
+{
+  "built_at": "2026-12-10T14:18:34+00:00",
+  "core": "2026-W50",
+  "counts": {
+    "commercial_vpn": 260,
+    "fresh_vpn": 49,
+    "mobile_cgnat": 100,
+    "proxy": 100,
+    "residential": 150,
+    "residential_v6": 60,
+    "tor": 80,
+    "vpn_v6": 40
+  },
+  "name": "mc-antivpn-bench detection v2 2026-12-10",
+  "schema": 2,
+  "seed": 268380392933409,
+  "sha256_private": "0df8a395e5a8a792186a5953064962962f41c4d733ccd030075cd0a4775b3411",
+  "sources": {
+    "proxy-monosans": {
+      "bytes": 29785,
+      "fetched_at": "2026-12-10T14:19:28+00:00",
+      "public": true,
+      "sha256": "86bf87b2ce7f03edc551905ac8f83156d22727d8f4986d695ff41715c05794bb",
+      "url": "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/all.txt"
+    },
+    "proxy-proxifly": {
+      "bytes": 320140,
+      "fetched_at": "2026-12-10T14:19:28+00:00",
+      "public": true,
+      "sha256": "94cb9e131022943fb063d5226083f667f3fa0802dfd65949c463f737c06a5bcd",
+      "url": "https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.txt"
+    },
+    "tor-bulk": {
+      "bytes": 18731,
+      "fetched_at": "2026-12-10T14:19:25+00:00",
+      "public": true,
+      "sha256": "3ee18bfe028356a2ccae43d9961c36dc8f6da93e89c543216a0b6e8239614676",
+      "url": "https://check.torproject.org/torbulkexitlist"
+    }
+  },
+  "stats": {
+    "duplicates_dropped": 0,
+    "proxy_candidates": 453,
+    "proxy_lists": [
+      "monosans",
+      "proxifly"
+    ],
+    "proxy_lists_left_out": {
+      "vakhov": "unchanged since 2026-02-07"
+    }
+  },
+  "total": 839,
+  "version": "2026-12-10"
+}
