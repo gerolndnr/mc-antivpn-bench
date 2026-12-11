@@ -211,6 +211,18 @@ def parse_vpnapi(body, ip):
     return verdict(vpn=_flag(s.get('vpn')) or _flag(s.get('relay')), proxy=_flag(s.get('proxy')), tor=_flag(s.get('tor')))
 
 
+def parse_vpndetection(body, ip):
+    r = json.loads(body)
+    if not isinstance(r, dict) or 'is_vpn' not in r:
+        return None
+    # The free plan answers is_vpn, is_tor and is_relay only; the proxy and hosting flags come with paid plans and are
+    # absent, never false (docs.vpndetection.io/api). Read like Connection Guard's custom-service example: is_vpn and
+    # is_tor decide, a missing proxy flag is no proxy. is_relay (iCloud Private Relay and similar) is not a VPN flag.
+    kinds = [r[k] for k in ('is_resproxy', 'is_dcproxy', 'is_mobproxy', 'is_ispproxy', 'is_pubproxy') if k in r]
+    proxy = any(_flag(v) for v in kinds) if kinds else False
+    return verdict(vpn=_flag(r.get('is_vpn')), proxy=proxy, tor=_flag(r.get('is_tor')) or False, hosting=_flag(r.get('is_hosting')))
+
+
 def parse_iphub(body, ip):
     block = json.loads(body).get('block')
     # 1 = non-residential (hosting, VPN, proxy), 0 = residential, 2 = unsure.
@@ -280,6 +292,12 @@ SERVICES = [
             key_required=True, plugin=True, terms='1,000 a day with a free key'),
     Service('iphub', 'IPHub', lambda ip, k: f'https://v2.api.iphub.info/ip/{q(ip)}', parse_iphub, keyed_daily=1000, key_env='PROVIDER_KEY_IPHUB',
             key_required=True, plugin=True, headers=lambda k: {'X-Key': k}, terms='1,000 a day with a free key'),
+    # Proposed by its operator in connection-guard#135 (8 Dec 2026); free key created by the owner (11 Dec 2026).
+    Service('vpndetection', 'VPNDetection', lambda ip, k: f'https://api.vpndetection.io/{q(ip)}', parse_vpndetection,
+            keyed_daily=1600, key_env='PROVIDER_KEY_VPNDETECTION', key_required=True,
+            headers=lambda k: {'Authorization': f'Bearer {k}'},
+            terms='50,000 a month with a free key, no card; commercial use allowed, no resale; keeps each request with '
+                  'the address for 13 months'),
     # Offered by AdvancedAntiVPN (its config.yml, 2.31.8), with the settings it ships.
     Service('getipintel', 'GetIPIntel', lambda ip, k: f'https://check.getipintel.net/check.php?ip={q(ip)}&contact={q(k)}&format=json',
             parse_getipintel, interval=4.5, keyed_daily=500, key_env='PROVIDER_CONTACT_GETIPINTEL', key_required=True,
