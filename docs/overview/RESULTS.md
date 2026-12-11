@@ -1,6 +1,6 @@
 # Anti-VPN plugins, measured.
 
-*Published run · 24 November – 9 December 2026 · Velocity*
+*Published run · 24 November – 10 December 2026 · Velocity*
 
 6 unmodified plugins on the same server, with the same players and the same simulated detection services.
 
@@ -46,28 +46,27 @@ Same simulated services, same delays and free-tier limits for every plugin.
 
 ## Detection and false positives
 
-698 real addresses, as shipped, no API keys. Each number: addresses blocked.
+838 real addresses, as shipped, no API keys. Each number: addresses blocked.
 
 |   | Connection Guard v0.6.2 | FoxGate 1.2.0-pre12 | ProxyShield 3.1.0 | VPNGuard 1.2.0 | KauriVPN 1.10.1.1 | AdvancedAntiVPN 2.31.8 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | ***Should be blocked · higher is better*** | | | | | | |
-| Commercial VPNs (260) | **260** | 258 | **260** | **260** | 237 | 76 |
-| Newly added VPN servers (49) | **49** | **49** | **49** | 47 | 45 | 13 |
+| Commercial VPNs (260) | **260** | 257 | **260** | **260** | 236 | 76 |
+| Newly added VPN servers (49) | **49** | **49** | **49** | 47 | 45 | 12 |
 | VPNs over IPv6 (40) | **40** | **40** | **40** | 35 | 11 | 9 |
-| Tor exits (34) | **34** | **34** | **34** | **34** | 33 | 7 |
-| Public proxies (6) | **6** | **6** | **6** | 5 | 4 | 2 |
-| **Blocked of 389** | **389** | 387 | **389** | 381 | 330 | 107 |
+| Tor exits (80) | **80** | **80** | **80** | 78 | 78 | 20 |
+| Public proxies (100) | **100** | **100** | **100** | 87 | 72 | 29 |
+| **Blocked of 529** | **529** | 526 | **529** | 507 | 442 | 146 |
 | ***Should get in · fewer refused is better*** | | | | | | |
 | Home connections (149) | **0** | **0** | **0** | **0** | 4 | 0 |
-| Home connections, IPv6 (60) | **0** | **0** | 1 | **0** | 2 | 0 |
-| Mobile networks (100) | 1 | **0** | 1 | 2 | 3 | 0 |
-| **Refused of 309** | 1 | **0** | 2 | 2 | 9 | 0 |
+| Home connections, IPv6 (60) | **0** | **0** | **0** | **0** | 2 | 0 |
+| Mobile networks (100) | **0** | **0** | **0** | 2 | 3 | 0 |
+| **Refused of 309** | **0** | **0** | **0** | 2 | 9 | 0 |
 | ***Rates*** | | | | | | |
-| True flags · bad addresses blocked | **100.0 %** | 99.5 % | **100.0 %** | 97.9 % | 84.8 % | 27.5 % |
-| False flags · good players refused | 0.3 % | **0.0 %** | 0.6 % | 0.6 % | 2.9 % | 0.0 % |
+| True flags · bad addresses blocked | **100.0 %** | 99.4 % | **100.0 %** | 95.8 % | 83.6 % | 27.6 % |
+| False flags · good players refused | **0.0 %** | **0.0 %** | **0.0 %** | 0.6 % | 2.9 % | 0.0 % |
 
 > Connection Guard v0.6.2, FoxGate 1.2.0-pre12, ProxyShield 3.1.0, VPNGuard 1.2.0, AdvancedAntiVPN 2.31.8 ask ProxyCheck without a key, as shipped. ProxyCheck answers 100 such lookups a day per server; each plugin ran on a server of its own, and after its 100 ProxyCheck answered it no more, as on a busy real server.  
-> Not counted: 1 Tor exit of the dataset that had left the Tor exit list or the proxy list by the start of a run shown here. Flagging them is neither right nor wrong any more.  
 > Not counted: 1 contested address whose label was shown not to hold when measured (datasets/contested.json, with the evidence).  
 > KauriVPN 1.10.1.1 lets every player in and checks afterwards: its blocks are kicks of a player who is already on the server. Its join times are therefore shown as "after join".  
 
@@ -148,7 +147,7 @@ Fixed VPN, Tor, home and mobile joins on every platform; counts are platforms pa
 
 ---
 
-Method, raw data and every log: github.com/gerolndnr/mc-antivpn-bench · runs 45508280763, 46236955369, 47622405561, 47622408446, 47622410936, 47622412867, 47622414990, 47622417105, 48043876651, 48288225884, 48288235617, 48288240819, 48288245903, 48288250922 · commit 5082fcb, 95a1007  
+Method, raw data and every log: github.com/gerolndnr/mc-antivpn-bench · runs 45508280763, 46236955369, 47622405561, 47622408446, 47622410936, 47622412867, 47622414990, 47622417105, 48566428576, 48566434605, 48566439236, 48566444379, 48566451299, 48566458639 · commit 5082fcb, 95a1007  
 Bold marks the best value in each row. Results describe this setup and dataset, not every server.  
 Conflict of interest: maintained by the author of Connection Guard.  
 Other plugin authors can contest adapters and results (METHODOLOGY 10).  
