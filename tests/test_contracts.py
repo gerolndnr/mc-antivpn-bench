@@ -409,6 +409,19 @@ class Providers(unittest.TestCase):
         self.assertEqual(p.parse_ipqs(b'{"success":true,"proxy":false,"vpn":false,"tor":false,"active_vpn":false,"active_tor":false}', '')['verdict'], p.NEGATIVE)
         with self.assertRaises(p.Limited):
             p.parse_ipqs(b'{"success":false,"message":"You have exceeded your request quota"}', '')
+        # VPNDetection: free answers have no proxy or hosting flag; is_vpn and is_tor decide, a relay is no VPN.
+        self.assertEqual(p.parse_vpndetection(b'{"ip":"192.0.2.1","is_vpn":true,"is_relay":false,"is_tor":false}', '')['verdict'], p.POSITIVE)
+        self.assertEqual(p.parse_vpndetection(b'{"ip":"192.0.2.1","is_vpn":false,"is_relay":false,"is_tor":true}', '')['verdict'], p.POSITIVE)
+        self.assertEqual(p.parse_vpndetection(b'{"ip":"192.0.2.1","is_vpn":false,"is_relay":false,"is_tor":false}', '')['verdict'], p.NEGATIVE)
+        self.assertEqual(p.parse_vpndetection(b'{"ip":"192.0.2.1","is_vpn":false,"is_relay":true,"is_tor":false}', '')['verdict'], p.NEGATIVE)
+        # Paid answers: a proxy kind is positive, hosting alone is review evidence.
+        self.assertEqual(p.parse_vpndetection(b'{"is_vpn":false,"is_tor":false,"is_pubproxy":true,"is_dcproxy":false}', '')['verdict'], p.POSITIVE)
+        self.assertEqual(p.parse_vpndetection(b'{"is_vpn":false,"is_tor":false,"is_hosting":true,"is_pubproxy":false}', '')['verdict'], p.UNKNOWN)
+        self.assertIsNone(p.parse_vpndetection(b'{"error":"invalid api key"}', ''))
+        vpndetection = next(x for x in p.SERVICES if x.id == 'vpndetection')
+        self.assertEqual(vpndetection.url('203.0.113.9', 'k'), 'https://api.vpndetection.io/203.0.113.9')
+        self.assertEqual(vpndetection.headers('k'), {'Authorization': 'Bearer k'})
+        self.assertTrue(vpndetection.key_required)
 
     def test_interleaved_order_is_stable_and_keeps_cohort_shares(self):
         items = [dict(id=f'{c}-{i}', cohort=c) for c, n in (('a', 60), ('b', 30), ('c', 10)) for i in range(n)]

@@ -31,6 +31,7 @@ The `providers` family (METHODOLOGY 7.9) also measures services that only answer
 | `PROVIDER_KEY_IPHUB` | <https://iphub.info/> | 1,000 queries per day |
 | `PROVIDER_KEY_IPHUNTER` | <https://www.iphunter.info/user/register> | 1,000 queries per day (as AdvancedAntiVPN states) |
 | `PROVIDER_KEY_IPQS` | <https://www.ipqualityscore.com/create-account> | 5,000 queries per month, so about one full run a week |
+| `PROVIDER_KEY_VPNDETECTION` | <https://vpndetection.io/> | 50,000 queries per month, no card |
 | `PROVIDER_CONTACT_GETIPINTEL` | <https://getipintel.net/> (no account) | a real e-mail address you read, not a key; 500 queries per day, 15 a minute. A fake address gets the runner banned. |
 
 **Plugin licence keys.** A plugin that checks nobody without the licence key of a free account gets that key in every run (METHODOLOGY 2, "Licence keys"):
@@ -43,6 +44,8 @@ The `providers` family (METHODOLOGY 7.9) also measures services that only answer
 gh secret set PLUGIN_KEY_JARVIS -R gerolndnr/mc-antivpn-bench
 ```
 
+
+VPNDetection was proposed by its operator in connection-guard#135; the key goes in the `Authorization` header, never in the URL.
 
 IPHunter, IPQualityScore and GetIPIntel are the services AdvancedAntiVPN offers besides IP-API, ProxyCheck, VPNAPI and IPHub. They are queried with the settings AdvancedAntiVPN ships.
 
