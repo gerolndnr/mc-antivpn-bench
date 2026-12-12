@@ -488,6 +488,24 @@ class Overview(unittest.TestCase):
         for name in run['env']:
             self.assertIn(f'-e {name}', run['run'], name)
 
+    def test_nightly_products_are_released_and_pinned(self):
+        # A misspelt or unreleased product in the nightly list would skip a plugin or put a candidate into the overview.
+        import re
+        import yaml
+        from bench import products
+        path = os.path.join(os.path.dirname(__file__), '..', '.github', 'workflows', 'bench.yml')
+        script = yaml.safe_load(open(path))['jobs']['nightly']['steps'][1]['run']
+        for variable in ('products', 'optimal_products'):
+            names = re.search(rf'^\s*{variable}="([^"]+)"', script, re.M).group(1).split()
+            for product_id in names:
+                adapter = products.adapter(product_id)
+                self.assertFalse(adapter.get('pre_release'), product_id)
+                for pin_key in adapter['pins'].values():
+                    self.assertIn(pin_key, products.pins(), product_id)
+        labels = json.load(open(os.path.join(ROOT, 'docs', 'overview', 'labels.json')))
+        shown = re.search(r'^\s*products="([^"]+)"', script, re.M).group(1).split()
+        self.assertTrue([p for p in shown if p.startswith('connection-guard') and p in labels], shown)
+
     def test_keys_reach_only_the_providers_family(self):
         # Plugins never get an API key (METHODOLOGY 5); bench also drops them for every other family.
         import yaml
