@@ -87,8 +87,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(cat datasets/detection-v2/CURRENT)
-          products="connection-guard-070 foxgate-pre12 proxyshield-310 vpnguard kaurivpn advancedantivpn jarvis"
-          # ProxyShield 3.1.0 joins the optimal series once its optimal profile is re-derived (products/proxyshield-310.json).
+          products="connection-guard-070 foxgate-pre12 proxyshield-320 vpnguard kaurivpn advancedantivpn jarvis"
+          # ProxyShield joins the optimal series once its optimal profile is re-derived (products/proxyshield-320.json).
           optimal_products="connection-guard-070 foxgate-pre12 vpnguard kaurivpn advancedantivpn jarvis"
           for product in $products; do
             gh workflow run bench.yml --ref main -f family=detection -f products="$product" -f detection_profiles=enforce -f dataset="$version"
