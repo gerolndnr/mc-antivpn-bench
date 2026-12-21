@@ -22,7 +22,7 @@ from . import dataset, freshness
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
 WIDTH = 1600
-PRODUCT_ORDER = ['connection-guard-070', 'connection-guard-062', 'connection-guard-061', 'connection-guard-candidate', 'connection-guard', 'foxgate-pre12', 'foxgate', 'proxyshield-310', 'proxyshield', 'vpnguard', 'kaurivpn', 'jarvis',
+PRODUCT_ORDER = ['connection-guard-070', 'connection-guard-062', 'connection-guard-061', 'connection-guard-candidate', 'connection-guard', 'foxgate-pre12', 'foxgate', 'proxyshield-320', 'proxyshield-310', 'proxyshield', 'vpnguard', 'kaurivpn', 'jarvis',
                  'advancedantivpn']
 CATCH = [('commercial_vpn', 'Commercial VPNs'), ('fresh_vpn', 'Newly added VPN servers'), ('vpn_v6', 'VPNs over IPv6'),
          ('tor', 'Tor exits'), ('proxy', 'Public proxies')]
@@ -66,7 +66,7 @@ def product_names(ids, labels):
         adapter = json.load(open(path))
         name = adapter['name'].replace(' AntiVPN (Free)', '')
         pin = (adapter.get('pins') or {}).get('velocity') or next(iter((adapter.get('pins') or {'': ''}).values()))
-        version = (pins.get(pin, {}).get('version') or '').split('+')[0]
+        version = display_version(pins.get(pin, {}).get('version'))
         out[pid] = name if any(ch.isdigit() for ch in name) or not version else f'{name} {version}'
     return out
 
@@ -99,10 +99,23 @@ def pin_of(pid):
     return pins.get(pin, {})
 
 
+# Suffixes that mark a release, not a pre-release (ProxyShield from 3.2.0: "3.2.0-RELEASE").
+RELEASE_SUFFIXES = ('release', 'final', 'stable')
+
+
+def display_version(version):
+    """The version as the overview names it: no "+platform" part and no release suffix (3.2.0-RELEASE -> 3.2.0)."""
+    version = (version or '').split('+')[0]
+    main, _, pre = version.partition('-')
+    return main if pre.lower() in RELEASE_SUFFIXES else version
+
+
 def version_key(version):
     """1.2.0-pre10 < 1.2.0: numbers first, then a release above any pre-release of the same number."""
     import re
     main, _, pre = (version or '').partition('-')
+    if pre.split('+')[0].lower() in RELEASE_SUFFIXES:
+        pre = ''
     numbers = tuple(int(x) for x in re.findall(r'\d+', main))
     return numbers, 0 if pre else 1, tuple(int(x) for x in re.findall(r'\d+', pre))
 

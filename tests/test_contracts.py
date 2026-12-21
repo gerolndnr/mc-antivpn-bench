@@ -251,14 +251,14 @@ class Fairness(unittest.TestCase):
             self.assertIn(host, hosts)
 
     def test_profiles_resolve_for_every_product(self):
-        for product in ('connection-guard', 'foxgate', 'foxgate-pre12', 'proxyshield', 'proxyshield-310', 'vpnguard'):
+        for product in ('connection-guard', 'foxgate', 'foxgate-pre12', 'proxyshield', 'proxyshield-310', 'proxyshield-320', 'vpnguard'):
             adapter = json.load(open(os.path.join(ROOT, 'products', product + '.json')))
             for profile in ('shipped', 'enforce', 'proxycheck_key', 'free_keys'):
                 engine.profile_edits(adapter, profile)
             self.assertEqual(set(adapter['pins']), {'paper', 'folia', 'velocity', 'bungee'})
 
     def test_every_product_gets_the_same_free_keys(self):
-        for product in ('connection-guard', 'foxgate', 'foxgate-pre12', 'proxyshield', 'proxyshield-310', 'vpnguard'):
+        for product in ('connection-guard', 'foxgate', 'foxgate-pre12', 'proxyshield', 'proxyshield-310', 'proxyshield-320', 'vpnguard'):
             adapter = json.load(open(os.path.join(ROOT, 'products', product + '.json')))
             values = json.dumps(engine.profile_edits(adapter, 'free_keys'))
             self.assertIn('{canary:proxycheck}', values)
@@ -1572,3 +1572,106 @@ class AccessNetworkEvidence(unittest.TestCase):
         self.assertEqual(n.check(3320, '203.0.113.12', {'home', 'ipv6-tunnel'})[0], 'tag ipv6-tunnel')
         self.assertEqual(n.check(3320, '203.0.113.13', {'home', 'vm', 'homelab'})[0], 'tag vm')
         self.assertIsNone(n.check(3320, '203.0.113.14', {'home', 'homelab'})[0])  # a home lab at home still counts
+
+
+class ProxyShield320(unittest.TestCase):
+    """ProxyShield 3.2.0 (21 Dec 2026): own adapter, local PaperStream Intel copy as a MaxMind DB file, '-RELEASE'."""
+
+    def test_adapter_pins_the_universal_jar_everywhere_and_upgrades_from_310(self):
+        from bench import products
+        adapter = products.adapter('proxyshield-320')
+        pins = products.pins()
+        self.assertEqual(set(adapter['pins'].values()), {'proxyshield-3.2.0-RELEASE'})
+        self.assertEqual(pins['proxyshield-3.2.0-RELEASE']['version_type'], 'release')
+        self.assertEqual(set(adapter['previous_pins'].values()), {'proxyshield-3.1.0+universal'})
+        self.assertIn('proxyshield-3.1.0+universal', pins)
+        # Fast admit is off by default from 3.2.0: no load profile, so the overview names no changed setting.
+        self.assertIsNone(adapter.get('load_profile'))
+        self.assertNotIn('no_fast_admit', adapter['profiles'])
+
+    def test_nightly_and_default_runs_measure_320(self):
+        from bench.__main__ import ALL_PRODUCTS
+        self.assertIn('proxyshield-320', ALL_PRODUCTS)
+        self.assertNotIn('proxyshield-310', ALL_PRODUCTS)
+        workflow = open(os.path.join(ROOT, '.github', 'workflows', 'bench.yml')).read()
+        self.assertIn('proxyshield-320', workflow)
+        self.assertNotIn('proxyshield-310', workflow)
+
+    def test_release_suffix_is_a_release(self):
+        from bench import overview
+        self.assertEqual(overview.display_version('3.2.0-RELEASE'), '3.2.0')
+        self.assertEqual(overview.display_version('3.1.0+universal'), '3.1.0')
+        self.assertEqual(overview.display_version('1.2.0-pre12'), '1.2.0-pre12')
+        self.assertGreater(overview.version_key('3.2.0-RELEASE'), overview.version_key('3.2.0-pre1'))
+        self.assertEqual(overview.version_key('3.2.0-RELEASE'), overview.version_key('3.2.0'))
+        self.assertGreater(overview.version_key('3.2.0-RELEASE'), overview.version_key('3.1.0+universal'))
+        self.assertEqual(overview.newest_only(['proxyshield-310', 'proxyshield-320', 'proxyshield']), ['proxyshield-320'])
+        self.assertEqual(overview.product_names(['proxyshield-320'], {})['proxyshield-320'], 'ProxyShield 3.2.0')
+
+
+class MaxMindDb(unittest.TestCase):
+    NETWORKS = {
+        '1.2.3.0/24': dict(vpn=True, proxy=False, tor=False, hosting=False, score=100, reasons=['vpn-operator']),
+        '5.5.5.5/32': dict(vpn=False, proxy=False, tor=True, hosting=False, score=95, reasons=['tor-exit']),
+        '7.7.7.0/28': dict(vpn=False, proxy=True, tor=False, hosting=False, score=80, network='end_user'),
+        '9.9.9.0/24': dict(vpn=False, proxy=False, tor=False, hosting=True, score=55),
+        '6.6.6.6/32': dict(vpn=True, proxy=False, tor=False, hosting=False, score=79),
+        '2001:db8:1::/48': dict(vpn=True, proxy=False, tor=False, hosting=False, score=90, asn=-1, weight=0.5),
+    }
+
+    def test_round_trip_for_every_record_size(self):
+        from bench import mmdb
+        for size in (24, 28, 32):
+            reader = mmdb.Reader(mmdb.write(self.NETWORKS, record_size=size, metadata=dict(build_epoch=1795674424)))
+            self.assertEqual(reader.record_size, size)
+            self.assertEqual(reader.build_epoch(), 1795674424)
+            self.assertEqual(reader.get('1.2.3.77')['reasons'], ['vpn-operator'])
+            self.assertTrue(reader.get('5.5.5.5')['tor'])
+            self.assertEqual(reader.get('7.7.7.15')['network'], 'end_user')
+            self.assertIsNone(reader.get('7.7.7.16'))
+            self.assertEqual(reader.get('9.9.9.200')['score'], 55)
+            self.assertIsNone(reader.get('8.8.8.8'))
+            self.assertIsNone(reader.get('1.2.4.1'))
+            v6 = reader.get('2001:db8:1:2::1')
+            self.assertEqual((v6['score'], v6['asn'], v6['weight']), (90, -1, 0.5))
+            self.assertIsNone(reader.get('2a01:4f8::1'))
+
+    def test_ipv4_only_tree(self):
+        from bench import mmdb
+        reader = mmdb.Reader(mmdb.write({'5.5.5.5/32': dict(tor=True, score=95)}, ip_version=4))
+        self.assertTrue(reader.get('5.5.5.5')['tor'])
+        self.assertIsNone(reader.get('5.5.5.4'))
+        self.assertIsNone(reader.get('2001:db8::1'))
+
+    def test_long_strings_and_maps_use_extended_sizes(self):
+        from bench import mmdb
+        value = dict(note='x' * 300, reasons=['r%d' % i for i in range(40)])
+        reader = mmdb.Reader(mmdb.write({'10.0.0.0/8': value}))
+        self.assertEqual(reader.get('10.1.2.3'), value)
+
+    def test_garbage_is_refused(self):
+        from bench import mmdb
+        with self.assertRaises(mmdb.InvalidDatabase):
+            mmdb.Reader(b'\x01\x02\x03')
+
+    def test_circularity_counts_what_the_product_refuses_from_the_file(self):
+        import gzip
+        from bench import heavy, mmdb
+        body = gzip.compress(mmdb.write(self.NETWORKS))
+        listed, reader = heavy.mmdb_listed(body, 80)
+        self.assertGreater(reader.node_count, 0)
+        self.assertTrue(listed(ipaddress.ip_address('1.2.3.77')))   # VPN operator, 100
+        self.assertTrue(listed(ipaddress.ip_address('5.5.5.5')))    # Tor exit, 95
+        self.assertTrue(listed(ipaddress.ip_address('7.7.7.1')))    # open proxy, 80: at block-score
+        self.assertFalse(listed(ipaddress.ip_address('6.6.6.6')))   # VPN below block-score
+        self.assertFalse(listed(ipaddress.ip_address('9.9.9.9')))   # hosting alone never refuses
+        self.assertFalse(listed(ipaddress.ip_address('8.8.8.8')))
+        self.assertTrue(listed(ipaddress.ip_address('2001:db8:1::5')))
+        # An uncompressed file is read as well.
+        self.assertTrue(heavy.mmdb_listed(mmdb.write(self.NETWORKS), 80)[0](ipaddress.ip_address('5.5.5.5')))
+
+    def test_adapter_reads_paperstream_intel_as_a_database(self):
+        from bench import products
+        sources = products.adapter('proxyshield-320')['list_sources']
+        databases = [s for s in sources if isinstance(s, dict)]
+        self.assertEqual(databases, [dict(url='https://intel.paperstream.dev/feed/intel-lite.mmdb.gz', format='mmdb', min_score=80)])

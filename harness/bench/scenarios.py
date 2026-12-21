@@ -185,6 +185,8 @@ UPGRADE_MARKERS = {
     'foxgate-pre12': ['antivpn.timeout', 'antivpn.maxFlags'],
     'proxyshield': ['api.timeout-seconds', 'api.cache-minutes'],
     'proxyshield-310': ['api.timeout-seconds', 'api.cache-minutes'],
+    # Starts from 3.1.0, whose timeout-seconds is 4: 3.2.0's migration switches only an unchanged 4 to 1.5.
+    'proxyshield-320': ['api.timeout-seconds', 'api.cache-minutes'],
     'vpnguard': ['timeout', 'cache-ttl-hours'],
     # KauriVPN's only integer setting; with its default H2 database the port is not used.
     'kaurivpn': ['database.port'],

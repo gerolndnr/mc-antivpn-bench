@@ -1,0 +1,143 @@
+{
+  "id": "proxyshield-320",
+  "name": "ProxyShield",
+  "relationship": "Independent third party (LucasTHCR).",
+  "license": "GPL-3.0-only",
+  "source": "https://codeberg.org/LucasTHCR/ProxyShield",
+  "listing": "https://modrinth.com/plugin/proxyshield",
+  "pins": {
+    "paper": "proxyshield-3.2.0-RELEASE",
+    "folia": "proxyshield-3.2.0-RELEASE",
+    "velocity": "proxyshield-3.2.0-RELEASE",
+    "bungee": "proxyshield-3.2.0-RELEASE"
+  },
+  "pins_note": "3.2.0 (Modrinth release of 28 Nov 2026, version number 3.2.0-RELEASE, one universal JAR for every platform). Pinned on 2026-12-21 after the author asked for the current release (issue #25); checked against the v3.2.0 source on Codeberg (tag 55e8785), not against the author's description. The JAR also carries a copy of the PaperStream Intel database (intel-snapshot.mmdb.gz, not in the source tree), used until the first download succeeds. Its own adapter id, like proxyshield-310, so results of 3.1.0 keep their label; the overview shows the newest version per plugin.",
+  "previous_pins": {
+    "paper": "proxyshield-3.1.0+universal",
+    "velocity": "proxyshield-3.1.0+universal"
+  },
+  "data_dir": {
+    "paper": "ProxyShield",
+    "folia": "ProxyShield",
+    "velocity": "proxyshield",
+    "bungee": "ProxyShield"
+  },
+  "config": "config.yml",
+  "ready_pattern": "VPN lists ready",
+  "profiles": {
+    "shipped": {
+      "edits": [],
+      "note": "As downloaded: a local copy of PaperStream Intel (detection.intel, from intel.paperstream.dev, signed, refreshed every 4 h) refuses Tor exits and VPN or proxy entries with a score of at least 80 before any service is asked; hosting alone never refuses there. Then 6 of the known services in consensus (required-score 1.5): PaperStream Intel (weight 1.5), zowi (1.0), Blackbox (0.6), ip-check.net (0.6), IPLocate (1.5) and IPQuery (1.0); IP-API and IPRisk are no longer on by default. For a home or mobile network a clean PaperStream answer settles the lookup (api.intel-settles-home) and the login waits at most 1 s for the services. Plus lists (X4BNet VPN and data-centre, Tor, monosans proxies, the operators' relay list and the ASN feed from intel.paperstream.dev), rDNS and heuristics; blocks hosting. Fast admit is off by default from 3.2.0 (`never`). Above 256 logins waiting for the services (api.max-waiting-logins), a login is decided from local data at once (shipped behaviour, measured as is). Reporting to PaperStream is off by default and stays off; the learning phase (detection.learn-hours) is 0, so it enforces from the first start."
+    },
+    "enforce": {
+      "edits": [],
+      "note": "Enforces out of the box; no step needed."
+    },
+    "proxycheck_key": {
+      "extends": "enforce",
+      "edits": [
+        {
+          "file": "config.yml",
+          "set": {
+            "api.providers.proxycheck.enabled": true,
+            "api.providers.proxycheck.key": "{canary:proxycheck}"
+          }
+        }
+      ],
+      "note": "enforce + the free ProxyCheck key through the product's documented key field (same key for every product)."
+    },
+    "free_keys": {
+      "extends": "enforce",
+      "edits": [
+        {
+          "file": "config.yml",
+          "set": {
+            "api.providers.proxycheck.enabled": true,
+            "api.providers.proxycheck.key": "{canary:proxycheck}",
+            "api.providers.vpnapi.enabled": true,
+            "api.providers.vpnapi.key": "{canary:vpnapi}"
+          }
+        }
+      ],
+      "note": "Enables the documented proxycheck and vpnapi provider entries with keys."
+    },
+    "optimal": {
+      "extends": "enforce",
+      "edits": [
+        {
+          "file": "config.yml",
+          "set": {
+            "detection.block-hosting": false,
+            "api.required-score": 3.5,
+            "api.providers.proxycheck.enabled": true,
+            "api.providers.proxycheck.key": "{canary:proxycheck}",
+            "api.providers.ipapi-is.enabled": true,
+            "api.providers.ipapi-is.key": "{canary:ipapi_is}",
+            "api.providers.iplocate.key": "{canary:iplocate}"
+          }
+        }
+      ],
+      "note": "PROVISIONAL, not run yet: carried over from 2.5.1 (simulated on the API answers of 13 Oct, 375 of 378 caught and none of 310 refused), whose shipped services and weights differed. ipapi.is is off by default since 3.1.0 and answers only with a key since 3.2.0, so it is switched on here as 2.5.1 shipped it. Not in the optimal table until it is re-derived from a `providers` run that includes PaperStream (the optimal series is paused since 28 Nov 2026 anyway)."
+    }
+  },
+  "redis": {
+    "edits": [
+      {
+        "file": "config.yml",
+        "set": {
+          "storage.type": "redis",
+          "storage.redis.host": "127.0.0.1",
+          "storage.redis.port": 6379
+        }
+      }
+    ],
+    "note": "storage.type: redis (documented for networks; falls back to file storage when unreachable at start-up)."
+  },
+  "commands": {
+    "reload": "proxyshield reload",
+    "inspect": [
+      "proxyshield providers",
+      "proxyshield doctor"
+    ]
+  },
+  "lookup_hosts": [
+    "intel.paperstream.dev",
+    "api.zowi.gay",
+    "blackbox.ipinfo.app",
+    "ip-check.net",
+    "iplocate.io",
+    "api.ipquery.io",
+    "ip-api.com",
+    "api.iprisk.info",
+    "api.ipapi.is",
+    "freeipapi.com",
+    "free.freeipapi.com",
+    "proxycheck.io",
+    "vpnapi.io"
+  ],
+  "documented_failure_policy": "settings.fail-closed: false (admit when providers fail). api.timeout-seconds 1.5, total-timeout-seconds 2.5 (4 and 6 until 3.1.0; an upgrade switches the old defaults over); home and mobile networks wait at most api.home-total-timeout-seconds 1.0. The local Intel copy and the lists still refuse when every service fails.",
+  "telemetry": [
+    "bStats (metrics.enabled; fixture-wide off)",
+    "update check (updates.notify, on by default: Modrinth, Hangar, Codeberg every 12 h) - blocked so the artifact under test cannot change; auto-update is off by default",
+    "reporting of refused addresses to intel.paperstream.dev (reporting.enabled, off by default)",
+    "download of the PaperStream Intel database and its signature from intel.paperstream.dev (detection.intel, every 4 h; no player address is sent) - recorded like the lists",
+    "weekly report to the Discord webhook (discord.weekly-report, on by default) - sends nothing without a webhook URL, which is empty as shipped"
+  ],
+  "list_sources": [
+    "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt",
+    "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv6.txt",
+    "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt",
+    "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv6.txt",
+    "https://check.torproject.org/torbulkexitlist",
+    "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/all.txt",
+    "https://intel.paperstream.dev/feed/operators.txt",
+    "https://intel.paperstream.dev/feed/asn-feed.tsv.gz",
+    {
+      "url": "https://intel.paperstream.dev/feed/intel-lite.mmdb.gz",
+      "format": "mmdb",
+      "min_score": 80
+    }
+  ],
+  "list_sources_note": "Lists the shipped 3.2.0 configuration downloads (config.yml lists.sources, lists.operator-relays, detection.network-data.source, detection.intel.source); used only for the circularity table. The Intel database is a MaxMind DB file: an address counts as listed where ProxyShield refuses it from that file alone, a Tor, VPN or proxy entry with at least detection.intel.block-score (80). PaperStream Intel carries the public VPN, proxy and Tor lists and the operators' relays, so the fresh_vpn cohort is no hold-out for ProxyShield 3.2.0 either.",
+  "lookup_hosts_note": "intel.paperstream.dev also serves the Intel database (/feed/intel-lite.mmdb.gz and its .sig), the ASN feed and the operators' relay list at start. Like every other host it is recorded once per run and served identically; its downloads at start fall before the measured phases."
+}

@@ -861,6 +861,25 @@ def parse_list(body):
     return networks
 
 
+def mmdb_listed(body, min_score):
+    """A test `address -> listed` for a MaxMind DB list (ProxyShield 3.2.0's PaperStream Intel copy): listed where the
+    product refuses from the file alone, a Tor, VPN or proxy entry with at least `min_score` (its block-score)."""
+    import gzip
+    from . import mmdb
+    if body[:2] == b'\x1f\x8b':
+        body = gzip.decompress(body)
+    reader = mmdb.Reader(body)
+
+    def listed(address):
+        record = reader.get(address)
+        if not isinstance(record, dict):
+            return False
+        score = record.get('score')
+        return (isinstance(score, (int, float)) and score >= min_score
+                and any(record.get(flag) is True for flag in ('tor', 'vpn', 'proxy')))
+    return listed, reader
+
+
 def circularity(runtime_state_dir, product_ids):
     """Share of each cohort already contained in the lists a product downloads (counts only)."""
     from .interposer import Interposer, Request
@@ -872,8 +891,10 @@ def circularity(runtime_state_dir, product_ids):
     out = {}
     for product_id in product_ids:
         sources = products.adapter(product_id).get('list_sources', [])
-        networks, used = [], []
-        for url in sources:
+        networks, used, databases = [], [], []
+        for source in sources:
+            # A plain URL is a text list; {"url", "format": "mmdb", "min_score"} a MaxMind DB file (bench.mmdb).
+            url = source['url'] if isinstance(source, dict) else source
             parts = urllib.parse.urlsplit(url)
             request = Request('GET', parts.path + ('?' + parts.query if parts.query else ''), 'HTTP/1.1',
                               [('Host', parts.hostname)], b'')
@@ -888,6 +909,16 @@ def circularity(runtime_state_dir, product_ids):
                 except Exception as error:
                     used.append(dict(url=url, entries=None, note=f'unavailable: {type(error).__name__}'))
                     continue
+            if isinstance(source, dict) and source.get('format') == 'mmdb':
+                try:
+                    listed, reader = mmdb_listed(body, source.get('min_score', 0))
+                except Exception as error:
+                    used.append(dict(url=url, entries=None, origin=origin, note=f'unreadable: {type(error).__name__}: {error}'))
+                    continue
+                databases.append(listed)
+                used.append(dict(url=url, entries=reader.node_count, unit='search tree nodes', origin=origin,
+                                 build_epoch=reader.build_epoch(), listed_from=f'Tor, VPN or proxy with score >= {source.get("min_score", 0)}'))
+                continue
             parsed = parse_list(body)
             networks += parsed
             used.append(dict(url=url, entries=len(parsed), origin=origin))
@@ -897,11 +928,11 @@ def circularity(runtime_state_dir, product_ids):
         for item in items:
             address = ipaddress.ip_address(item['ip'])
             pool = v4 if address.version == 4 else v6
-            hit = any(address in n for n in pool)
+            hit = any(address in n for n in pool) or any(listed(address) for listed in databases)
             entry = counts.setdefault(item['cohort'], [0, 0])
             entry[0] += int(hit)
             entry[1] += 1
-        if not networks:
+        if not networks and not databases:
             out[product_id] = dict(lists=used, cohorts={}, note='no list content available')
             continue
         out[product_id] = dict(lists=used, cohorts={c: dict(listed=k, n=n) for c, (k, n) in counts.items()})
