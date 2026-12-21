@@ -1,0 +1,14 @@
+{
+  "dataset": "2026-12-21",
+  "proxy": {
+    "committed": "2026-12-21T02:42:30Z",
+    "listed": 12503,
+    "source": "github.com/proxifly/free-proxy-list proxies/all/data.txt at d908db1e583142dbdc5bf15b5a4aaf6a879d6f21"
+  },
+  "stale": {},
+  "started": "2026-12-21T05:37:11+00:00",
+  "tor": {
+    "exits": 1347,
+    "source": "https://collector.torproject.org/ exit list 2026-12-21-05-10-00"
+  }
+}
