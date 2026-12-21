@@ -37,13 +37,13 @@ Same simulated services, same delays and free-tier limits for every plugin.
 
 | Plugin | Result | Detail |
 | --- | ---: | --- |
-| Connection Guard v0.7.0 | **≥ 44/s** | no limit below what the test machine sends |
+| Connection Guard v0.7.0 | ≥ 44/s | no limit below what the test machine sends |
 | FoxGate 1.2.0-pre12 | 34/s | breaks at 39/s: 5 of 390 unchecked |
-| ProxyShield 3.1.0 | ≥ 43/s | no limit below what the test machine sends · fast admit off (shipped: skips home networks in waves) |
+| ProxyShield 3.2.0 | **109/s** | breaks at 126/s: 31 of 1,260 unchecked |
 | VPNGuard 1.2.0 | < 3/s | at 3/s: 30 of 30 unchecked, p95 10 s |
 | KauriVPN 1.10.1.1 | 15/s | breaks at 18/s: 14 of 180 unchecked · checks after the join |
 | AdvancedAntiVPN 2.31.8 | 9/s | breaks at 12/s: p95 9.3 s |
-| *Test machine without a plugin* | 44/s | the most joins a second this runner sends |
+| *Test machine without a plugin* | 160/s | the most joins a second this runner sends |
 
 ## Detection and false positives
 
@@ -148,7 +148,7 @@ Fixed VPN, Tor, home and mobile joins on every platform; counts are platforms pa
 
 ---
 
-Method, raw data and every log: github.com/gerolndnr/mc-antivpn-bench · runs 50582739520, 50582741099, 50582742576, 50582744037, 50582745530, 50582747025, 50736148578, 50736151286, 50736153775, 50736156210, 50736158793, 50736161301, 50844916331, 50844922414, 50844928910 · commit 452327c  
+Method, raw data and every log: github.com/gerolndnr/mc-antivpn-bench · runs 50582739520, 50582741099, 50582742576, 50582744037, 50582745530, 50582747025, 50736148578, 50736151286, 50736153775, 50736156210, 50736158793, 50736161301, 50844916331, 50844922414, 50844928910, 50844935338 · commit 452327c  
 Bold marks the best value in each row. Results describe this setup and dataset, not every server.  
 Conflict of interest: maintained by the author of Connection Guard.  
 Other plugin authors can contest adapters and results (METHODOLOGY 10).  
