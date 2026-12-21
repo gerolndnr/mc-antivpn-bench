@@ -14,7 +14,7 @@ The same numbers as the [overview graphic](overview-dark.png), redrawn after eac
 | --- | ---: | --- |
 | Connection Guard v0.7.0 | **1,000 of 1,000** | decided within 822 ms |
 | FoxGate 1.2.0-pre12 | 934 of 1,000 | decided within 1.2 s · 66 unchecked |
-| ProxyShield 3.1.0 | 739 of 1,000 | decided within 1.8 s · 261 unchecked · fast admit off (shipped: skips home networks in waves) |
+| ProxyShield 3.2.0 | **1,000 of 1,000** | decided within 1 s |
 | VPNGuard 1.2.0 | 9 of 1,000 | decided within 11 s · 991 unchecked |
 | KauriVPN 1.10.1.1 | after join | lets everyone in, kicks later |
 | AdvancedAntiVPN 2.31.8 | 467 of 1,000 | decided within 27.8 s · 533 unchecked · 535 cut off |
@@ -23,13 +23,13 @@ The same numbers as the [overview graphic](overview-dark.png), redrawn after eac
 
 Same simulated services, same delays and free-tier limits for every plugin.
 
-|   | Connection Guard v0.7.0 | FoxGate 1.2.0-pre12 | ProxyShield 3.1.0 | VPNGuard 1.2.0 | KauriVPN 1.10.1.1 | AdvancedAntiVPN 2.31.8 |
+|   | Connection Guard v0.7.0 | FoxGate 1.2.0-pre12 | ProxyShield 3.2.0 | VPNGuard 1.2.0 | KauriVPN 1.10.1.1 | AdvancedAntiVPN 2.31.8 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Single join, p95 | 290 ms | 578 ms | 989 ms | **289 ms** | after join | 450 ms |
-| Repeat join, p50 | 2.1 ms | 303 ms | 1.5 ms | **1.4 ms** | after join | 3.3 ms |
-| Lookups, 100 same-IP joins | **1** | 6 | 2 | **1** | 2 | 300 |
-| Players checked in the stress test | **1,000** | 934 | 739 | 9 | 465 | 467 |
-| Start-up | 7.0 s | 8.6 s | 16.8 s | **6.3 s** | 6.4 s | 6.9 s |
+| Single join, p95 | 290 ms | 578 ms | 338 ms | **289 ms** | after join | 450 ms |
+| Repeat join, p50 | 2.1 ms | 303 ms | 1.6 ms | **1.4 ms** | after join | 3.3 ms |
+| Lookups, 100 same-IP joins | **1** | 6 | **1** | **1** | 2 | 300 |
+| Players checked in the stress test | **1,000** | 934 | **1,000** | 9 | 465 | 467 |
+| Start-up | 7.0 s | 8.6 s | 8.7 s | **6.3 s** | 6.4 s | 6.9 s |
 
 ## Load limit: joins a second until checks fail
 
@@ -149,7 +149,7 @@ Fixed VPN, Tor, home and mobile joins on every platform; counts are platforms pa
 
 ---
 
-Method, raw data and every log: github.com/gerolndnr/mc-antivpn-bench · runs 50582739520, 50582741099, 50582742576, 50582744037, 50582745530, 50582747025, 50736148578, 50736151286, 50736156210, 50736158793, 50736161301, 50844905465, 50844916331, 50844922414, 50844928910, 50844935338 · commit 452327c  
+Method, raw data and every log: github.com/gerolndnr/mc-antivpn-bench · runs 50582739520, 50582741099, 50582742576, 50582744037, 50582745530, 50582747025, 50736148578, 50736151286, 50736156210, 50736158793, 50736161301, 50844905465, 50844911291, 50844916331, 50844922414, 50844928910, 50844935338 · commit 452327c  
 Bold marks the best value in each row. Results describe this setup and dataset, not every server.  
 Conflict of interest: maintained by the author of Connection Guard.  
 Other plugin authors can contest adapters and results (METHODOLOGY 10).  
