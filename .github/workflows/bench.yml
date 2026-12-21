@@ -148,6 +148,10 @@ jobs:
         with:
           path: cache/artifacts
           key: artifacts-${{ hashFiles('artifacts.lock.json', 'products/modrinth-pins.json') }}
+          # A new pin changes the key. Start from the last cache instead of an empty folder: BungeeCord 2102 is no
+          # longer on SpigotMC's Jenkins (404 since at least 21 Dec 2026) and survives only in this cache. Every cached JAR is
+          # still checked against its published or locked checksum (bench/artifacts.py).
+          restore-keys: artifacts-
       # Bought products (bench/private.py): the JAR carries the owner's SpigotMC buyer id, so it lives in a private
       # repository and lands only in cache/private/plugins (git-ignored, outside the Actions cache). Without the
       # secret the bought products are left out of the default set.
