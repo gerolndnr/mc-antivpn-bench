@@ -1,0 +1,46 @@
+{
+  "dataset": "2026-12-21",
+  "proxy": {
+    "committed": "2026-12-21T09:43:51Z",
+    "listed": 11637,
+    "source": "github.com/proxifly/free-proxy-list proxies/all/data.txt at d3d0bbacd3f3b969103d9db1da50f3e6275d2a21"
+  },
+  "stale": {
+    "proxy-010698683c": "not on proxifly's list at the run start",
+    "proxy-059fd51b15": "not on proxifly's list at the run start",
+    "proxy-0a8aaa62fd": "not on proxifly's list at the run start",
+    "proxy-0dab175d37": "not on proxifly's list at the run start",
+    "proxy-1c610c3961": "not on proxifly's list at the run start",
+    "proxy-1dd629acda": "not on proxifly's list at the run start",
+    "proxy-1f7221d949": "not on proxifly's list at the run start",
+    "proxy-2e024ec5ba": "not on proxifly's list at the run start",
+    "proxy-34a8ec9d79": "not on proxifly's list at the run start",
+    "proxy-36a117ba40": "not on proxifly's list at the run start",
+    "proxy-3f740fdbaa": "not on proxifly's list at the run start",
+    "proxy-4ae5e16648": "not on proxifly's list at the run start",
+    "proxy-4f035b741a": "not on proxifly's list at the run start",
+    "proxy-5c8c66f565": "not on proxifly's list at the run start",
+    "proxy-5f600db222": "not on proxifly's list at the run start",
+    "proxy-6c40a29efb": "not on proxifly's list at the run start",
+    "proxy-6e49adc75c": "not on proxifly's list at the run start",
+    "proxy-6e920030d6": "not on proxifly's list at the run start",
+    "proxy-738fa80db9": "not on proxifly's list at the run start",
+    "proxy-7809f0c4fc": "not on proxifly's list at the run start",
+    "proxy-8b4d610fb9": "not on proxifly's list at the run start",
+    "proxy-b2afbe429f": "not on proxifly's list at the run start",
+    "proxy-b2e2b4c457": "not on proxifly's list at the run start",
+    "proxy-c0fd2e7f3d": "not on proxifly's list at the run start",
+    "proxy-c10e353961": "not on proxifly's list at the run start",
+    "proxy-c594a9f359": "not on proxifly's list at the run start",
+    "proxy-c6389ee14b": "not on proxifly's list at the run start",
+    "proxy-d3ed5fbd9c": "not on proxifly's list at the run start",
+    "proxy-da3e97f315": "not on proxifly's list at the run start",
+    "tor-54c6aa2c62": "not on the Tor exit list at the run start",
+    "tor-f6dc799b65": "not on the Tor exit list at the run start"
+  },
+  "started": "2026-12-21T16:25:20+00:00",
+  "tor": {
+    "exits": 1348,
+    "source": "https://collector.torproject.org/ exit list 2026-12-21-16-10-00"
+  }
+}
