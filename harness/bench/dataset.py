@@ -45,6 +45,7 @@ import socket
 import sys
 import urllib.request
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 from .artifacts import ROOT, USER_AGENT
@@ -83,20 +84,33 @@ EXCLUDE_TAGS = {'datacentre', 'datacenter', 'data-center', 'core', 'vps', 'cloud
                 'anchor', 'vpn', 'tor', 'academic', 'office', 'business'}
 
 
-def fetch_with_retries(url, attempts=5):
-    """Large archive responses occasionally break mid-transfer; retry with backoff."""
+def fetch_with_retries(url, attempts=5, headers=None, unpack=None):
+    """Large archive responses occasionally break mid-transfer; retry with backoff. `unpack` turns the raw answer into
+    the returned bytes and raises for a broken one, which is then fetched again like a failed transfer."""
     import http.client
     import time
     for attempt in range(attempts):
         try:
-            request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+            request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT, **(headers or {})})
             with urllib.request.urlopen(request, timeout=300) as response:
-                return response.read()
-        except (OSError, http.client.HTTPException, ValueError) as error:
+                data = response.read()
+            return unpack(data) if unpack else data
+        except (OSError, http.client.HTTPException, ValueError, EOFError, zlib.error) as error:
             if attempt == attempts - 1:
                 raise
             print(f'fetch failed ({type(error).__name__}), retrying: {url}', file=sys.stderr)
             time.sleep(5 * (attempt + 1))
+
+
+def gunzip(data):
+    return gzip.decompress(data) if data[:2] == b'\x1f\x8b' else data
+
+
+def complete_json(data):
+    """The unpacked answer, if it is one whole JSON document."""
+    data = gunzip(data)
+    json.loads(data)
+    return data
 
 
 class Sources:
@@ -120,19 +134,14 @@ class Sources:
             with open(meta_path) as handle:
                 meta = json.load(handle)
         else:
-            data = fetch_with_retries(url)
-            if data[:2] == b'\x1f\x8b':  # archive captures keep the original content encoding
-                data = gzip.decompress(data)
             if 'format=json' in url:
                 # A broken answer must never be cached: on 14 Oct 2026 the RIPE Atlas archive came back as 239 MB of
-                # invalid JSON (a valid 48 MB document with more bytes after it).
-                try:
-                    json.loads(data)
-                except ValueError:
-                    data = fetch_with_retries(url)
-                    if data[:2] == b'\x1f\x8b':
-                        data = gzip.decompress(data)
-                    json.loads(data)  # raises: better no snapshot than a broken one
+                # invalid JSON (a valid 48 MB document with more bytes after it); on 15 and 27 Dec it was invalid close
+                # to its end twice in a row, in runs that took 10 to 13 minutes here instead of 2. Hence several
+                # attempts with pauses, and compressed: 4.5 MB instead of 49.
+                data = fetch_with_retries(url, headers={'Accept-Encoding': 'gzip'}, unpack=complete_json)
+            else:
+                data = gunzip(fetch_with_retries(url))  # archive captures keep the original content encoding
             meta = dict(url=url, fetched_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
                         sha256=hashlib.sha256(data).hexdigest(), bytes=len(data), public=public)
             if public and self.out != OUT:

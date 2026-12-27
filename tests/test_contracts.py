@@ -3,7 +3,9 @@
 These run without Docker, servers or network (CI job `contracts`).
 """
 import asyncio
+import contextlib
 import glob
+import gzip
 import hashlib
 import io
 import ipaddress
@@ -14,6 +16,7 @@ import tempfile
 import unittest
 import urllib.error
 import zipfile
+from unittest import mock
 
 from bench import dataset, engine, interposer, mcclient
 
@@ -1140,6 +1143,42 @@ class MoreOperators(unittest.TestCase):
         self.assertEqual(ips(v4, 'privadovpn'), ['185.65.134.70', '91.148.224.10'])
         self.assertIn('windscribe', unavailable)
         self.assertNotIn('windscribe', v4)
+
+
+class BrokenArchiveAnswers(unittest.TestCase):
+    """The RIPE Atlas archive sometimes arrives broken (15 and 27 Dec 2026): fetched again, never cached."""
+    URL = 'https://atlas.example/archive/?date=2026-12-20&format=json'
+    WHOLE = json.dumps(dict(results=[dict(id=n) for n in range(500)], count=500)).encode()
+
+    def fetch(self, answers):
+        """(result or error, requests, pauses, cached files) of one Sources.get against canned answers."""
+        requests, pauses, answers = [], [], list(answers)
+
+        def urlopen(request, timeout):
+            requests.append(request)
+            return contextlib.closing(io.BytesIO(answers.pop(0)))
+        with tempfile.TemporaryDirectory() as base, contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.object(dataset, 'CACHE', base), mock.patch('time.sleep', pauses.append), \
+                mock.patch.object(dataset.urllib.request, 'urlopen', urlopen):
+            try:
+                result = dataset.Sources().get('ripe-archive', self.URL, public=False)
+            except ValueError as error:
+                result = error
+            return result, requests, pauses, os.listdir(base)
+
+    def test_a_broken_answer_is_fetched_again_until_it_is_whole(self):
+        packed = gzip.compress(self.WHOLE)
+        cut = self.WHOLE[:self.WHOLE.index(b'], "count"')]
+        result, requests, pauses, cached = self.fetch([cut, gzip.compress(cut), packed[:-40], packed])
+        self.assertEqual(result, self.WHOLE)
+        self.assertEqual(pauses, [5, 10, 15])
+        self.assertEqual({r.get_header('Accept-encoding') for r in requests}, {'gzip'})
+        self.assertEqual(sorted(cached), ['ripe-archive.gz', 'ripe-archive.gz.json'])
+
+    def test_an_answer_that_stays_broken_is_an_error_and_not_cached(self):
+        result, requests, _, cached = self.fetch([self.WHOLE + b'{}'] * 5)
+        self.assertIsInstance(result, ValueError)
+        self.assertEqual((len(requests), cached), (5, []))
 
 
 class DatasetVersions(unittest.TestCase):
