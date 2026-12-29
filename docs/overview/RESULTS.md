@@ -1,6 +1,6 @@
 # Anti-VPN plugins, measured.
 
-*Published run · 27–28 December 2026 · Velocity*
+*Published run · 27–29 December 2026 · Velocity*
 
 6 unmodified plugins on the same server, with the same players and the same simulated detection services.
 
@@ -50,19 +50,19 @@ Same simulated services, same delays and free-tier limits for every plugin.
 |   | Connection Guard v0.7.0 | FoxGate 1.2.0-pre12 | ProxyShield 3.2.0 | VPNGuard 1.2.0 | KauriVPN 1.10.1.1 | AdvancedAntiVPN 2.31.8 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | ***Should be blocked · higher is better*** | | | | | | |
-| Commercial VPNs (250) | **250** | 245 | **250** | **250** | 223 | 44 |
-| Newly added VPN servers (60) | **60** | **60** | **60** | 44 | 41 | 7 |
-| VPNs over IPv6 (40) | **40** | 39 | **40** | 34 | 13 | 0 |
-| Tor exits (80) | **80** | **80** | **80** | 78 | 78 | 23 |
-| Public proxies (100) | **100** | **100** | **100** | 75 | 55 | 19 |
-| **Blocked of 530** | **530** | 524 | **530** | 481 | 410 | 93 |
+| Commercial VPNs (250) | **250** | 247 | **250** | **250** | 223 | 46 |
+| Newly added VPN servers (60) | **60** | **60** | **60** | 44 | 41 | 9 |
+| VPNs over IPv6 (40) | **40** | 39 | **40** | 33 | 13 | 0 |
+| Tor exits (80) | **80** | **80** | **80** | 79 | 78 | 24 |
+| Public proxies (100) | **100** | **100** | **100** | 72 | 60 | 19 |
+| **Blocked of 530** | **530** | 526 | **530** | 478 | 415 | 98 |
 | ***Should get in · fewer refused is better*** | | | | | | |
 | Home connections (149) | **0** | **0** | **0** | 1 | 6 | 0 |
 | Home connections, IPv6 (60) | **0** | **0** | **0** | **0** | 1 | 0 |
 | Mobile networks (100) | **0** | **0** | **0** | 2 | 3 | 0 |
 | **Refused of 309** | **0** | **0** | **0** | 3 | 10 | 0 |
 | ***Rates*** | | | | | | |
-| True flags · bad addresses blocked | **100.0 %** | 98.9 % | **100.0 %** | 90.8 % | 77.4 % | 17.5 % |
+| True flags · bad addresses blocked | **100.0 %** | 99.2 % | **100.0 %** | 90.2 % | 78.3 % | 18.5 % |
 | False flags · good players refused | **0.0 %** | **0.0 %** | **0.0 %** | 1.0 % | 3.2 % | 0.0 % |
 
 > Connection Guard v0.7.0, FoxGate 1.2.0-pre12, ProxyShield 3.2.0, VPNGuard 1.2.0, AdvancedAntiVPN 2.31.8 ask ProxyCheck without a key, as shipped. ProxyCheck answers 100 such lookups a day per server; each plugin ran on a server of its own, and after its 100 ProxyCheck answered it no more, as on a busy real server.  
@@ -146,7 +146,7 @@ Fixed VPN, Tor, home and mobile joins on every platform; counts are platforms pa
 
 ---
 
-Method, raw data and every log: github.com/gerolndnr/mc-antivpn-bench · runs 52063320172, 52063322416, 52063324489, 52063326613, 52063328606, 52063330701, 52238538495, 52238542531, 52238546301, 52238549872, 52238553191, 52238556482 · commit 57e51d6  
+Method, raw data and every log: github.com/gerolndnr/mc-antivpn-bench · runs 52063320172, 52063322416, 52063324489, 52063326613, 52063328606, 52063330701, 52468644566, 52468647152, 52468650312, 52468653396, 52468656304, 52468659255 · commit 57e51d6  
 Bold marks the best value in each row. Results describe this setup and dataset, not every server.  
 Conflict of interest: maintained by the author of Connection Guard.  
 Other plugin authors can contest adapters and results (METHODOLOGY 10).  
